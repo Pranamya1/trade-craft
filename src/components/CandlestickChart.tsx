@@ -102,14 +102,15 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
     });
     volumeSeriesRef.current = volumeSeries;
 
-    const handleResize = () => {
+    // ResizeObserver keeps chart responsive on any container size change
+    const resizeObserver = new ResizeObserver(() => {
       if (chartContainerRef.current && chartRef.current) {
         chartRef.current.applyOptions({
           width: chartContainerRef.current.clientWidth
         });
       }
-    };
-    window.addEventListener('resize', handleResize);
+    });
+    resizeObserver.observe(chartContainerRef.current);
 
     chart.subscribeCrosshairMove((param) => {
       if (!param || !param.time || !param.seriesData) {
@@ -130,7 +131,7 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
     });
 
     return () => {
-      window.removeEventListener('resize', handleResize);
+      resizeObserver.disconnect();
       chart.remove();
       chartRef.current = null;
     };

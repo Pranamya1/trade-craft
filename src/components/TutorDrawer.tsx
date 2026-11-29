@@ -54,7 +54,7 @@ export const TutorDrawer: React.FC<TutorDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white dark:bg-[#0f141e] border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col animate-slideLeft">
+    <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white dark:bg-[#0f141e] border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col" style={{ animation: 'slideInFromRight 0.25s ease-out' }}>
       {/* Header */}
       <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div className="flex items-center gap-2.5">

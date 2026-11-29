@@ -31,6 +31,12 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
   const [stopLoss, setStopLoss] = useState<number>(Math.round(stock.currentPrice * 0.95 * 10) / 10);
   const [takeProfit, setTakeProfit] = useState<number>(Math.round(stock.currentPrice * 1.10 * 10) / 10);
   const [enableBracket, setEnableBracket] = useState<boolean>(true);
+  // Reset prices when stock changes
+  React.useEffect(() => {
+    setLimitPrice(Math.round(stock.currentPrice * 100) / 100);
+    setStopLoss(Math.round(stock.currentPrice * 0.95 * 100) / 100);
+    setTakeProfit(Math.round(stock.currentPrice * 1.10 * 100) / 100);
+  }, [stock.symbol, stock.currentPrice]);
 
   const execPrice = orderType === 'MARKET' ? stock.currentPrice : limitPrice;
   const grossTotal = quantity * execPrice;

@@ -92,6 +92,33 @@
   animation-play-state: paused;
 }
 
+/* ─── Toast slide-up ─── */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-slideUp {
+  animation: slideUp 0.25s ease-out;
+}
+
+/* ─── Tutor drawer slide in from right ─── */
+@keyframes slideInFromRight {
+  from { opacity: 0; transform: translateX(100%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.animate-slideLeft {
+  animation: slideInFromRight 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ─── Modal fade-in ─── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out;
+}
+
 /* ─── Tabular nums for price tables ─── */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
