@@ -31,10 +31,11 @@ import { OrderTicket } from './components/OrderTicket';
 import { LearningModule } from './components/LearningModule';
 import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { TutorDrawer } from './components/TutorDrawer';
+import { LandingPage } from './components/LandingPage';
 
 export default function App() {
-  // Navigation tabs
-  const [activeTab, setActiveTab] = useState<'TRADE' | 'LEARN' | 'SCENARIOS' | 'ANALYTICS'>('TRADE');
+  // Navigation tabs - defaulting to 'HOME' (Landing Page)
+  const [activeTab, setActiveTab] = useState<'HOME' | 'TRADE' | 'LEARN' | 'SCENARIOS' | 'ANALYTICS'>('HOME');
 
   // Simulation & Market State
   const [stocks, setStocks] = useState<StockQuote[]>(INITIAL_STOCKS);
@@ -218,13 +219,26 @@ export default function App() {
 
   const currentEquity = TradingEngine.getPortfolioEquity(portfolio);
 
+  if (activeTab === 'HOME') {
+    return (
+      <LandingPage
+        onStartTrading={() => setActiveTab('TRADE')}
+        onExploreCurriculum={() => setActiveTab('LEARN')}
+        onExploreScenarios={() => setActiveTab('SCENARIOS')}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-3">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
           {/* Logo & Brand */}
-          <div className="flex items-center gap-3">
+          <div 
+            className="flex items-center gap-3 cursor-pointer"
+            onClick={() => setActiveTab('HOME')}
+          >
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-emerald-400 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
               <Zap size={20} className="fill-current" />
             </div>
@@ -241,6 +255,13 @@ export default function App() {
 
           {/* Center Navigation Tabs */}
           <nav className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+            <button
+              onClick={() => setActiveTab('HOME')}
+              className="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition font-medium"
+            >
+              Overview
+            </button>
+
             <button
               onClick={() => setActiveTab('TRADE')}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-medium transition ${
