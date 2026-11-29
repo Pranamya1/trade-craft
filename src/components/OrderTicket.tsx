@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StockQuote, OrderType, OrderSide } from '../types/market';
 import { TradingEngine } from '../engine/TradingEngine';
-import { ArrowUpRight, ArrowDownRight, Shield, Zap, AlertCircle } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, ShieldCheck, Info } from 'lucide-react';
 
 interface OrderTicketProps {
   stock: StockQuote;
@@ -55,16 +55,27 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
   };
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl text-xs space-y-4">
-      {/* Side Tabs (BUY / SELL) */}
-      <div className="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-lg border border-slate-800">
+    <div className="bg-[#0f1422] border border-slate-800 rounded-lg p-4 text-xs font-sans shadow-xl space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+        <div className="flex items-center gap-2">
+          <span className="font-bold text-slate-200 tracking-wide">ORDER TICKET</span>
+          <span className="text-[10px] font-mono text-slate-500">REGULAR / CNC</span>
+        </div>
+        <div className="font-mono text-[11px] text-slate-400">
+          CMP: <span className="font-bold text-slate-100">₹{stock.currentPrice.toFixed(2)}</span>
+        </div>
+      </div>
+
+      {/* Side Selectors (BUY / SELL) */}
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => setSide('BUY')}
-          className={`py-2 rounded-md font-bold transition flex items-center justify-center gap-1.5 ${
+          className={`py-2 rounded font-bold text-xs font-mono transition flex items-center justify-center gap-1.5 ${
             side === 'BUY'
               ? 'bg-emerald-600 text-white shadow-sm'
-              : 'text-slate-400 hover:text-slate-200'
+              : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
           }`}
         >
           <ArrowUpRight size={14} />
@@ -73,10 +84,10 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
         <button
           type="button"
           onClick={() => setSide('SELL')}
-          className={`py-2 rounded-md font-bold transition flex items-center justify-center gap-1.5 ${
+          className={`py-2 rounded font-bold text-xs font-mono transition flex items-center justify-center gap-1.5 ${
             side === 'SELL'
               ? 'bg-rose-600 text-white shadow-sm'
-              : 'text-slate-400 hover:text-slate-200'
+              : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
           }`}
         >
           <ArrowDownRight size={14} />
@@ -84,16 +95,16 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form onSubmit={handleSubmit} className="space-y-3.5">
         {/* Order Type Toggle */}
-        <div className="flex items-center justify-between">
-          <span className="text-slate-400 font-medium">Order Type:</span>
-          <div className="flex items-center gap-1 bg-slate-950 p-0.5 rounded border border-slate-800">
+        <div className="flex items-center justify-between text-slate-400 text-xs">
+          <span>Order Type</span>
+          <div className="flex items-center gap-1 bg-[#090d16] p-0.5 rounded border border-slate-800">
             <button
               type="button"
               onClick={() => setOrderType('MARKET')}
-              className={`px-2.5 py-1 rounded text-[11px] font-semibold transition ${
-                orderType === 'MARKET' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+              className={`px-3 py-1 rounded text-[11px] font-mono font-medium transition ${
+                orderType === 'MARKET' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               Market
@@ -104,8 +115,8 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
                 setOrderType('LIMIT');
                 setLimitPrice(stock.currentPrice);
               }}
-              className={`px-2.5 py-1 rounded text-[11px] font-semibold transition ${
-                orderType === 'LIMIT' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+              className={`px-3 py-1 rounded text-[11px] font-mono font-medium transition ${
+                orderType === 'LIMIT' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               Limit
@@ -113,102 +124,95 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
           </div>
         </div>
 
-        {/* Quantity Input */}
+        {/* Quantity */}
         <div>
-          <div className="flex justify-between text-slate-400 mb-1">
-            <span>Quantity (Shares):</span>
-            <span className="text-[11px] font-mono text-slate-500">
-              {side === 'BUY' 
-                ? `Max ~${Math.floor(availableCash / stock.currentPrice)}`
-                : `Holding: ${holdingQuantity}`}
-            </span>
+          <div className="flex justify-between text-slate-400 text-xs mb-1 font-mono">
+            <span>Quantity:</span>
+            <span>{side === 'BUY' ? `Max ~${Math.floor(availableCash / stock.currentPrice)}` : `Hold: ${holdingQuantity}`}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <input
               type="number"
               min="1"
               value={quantity}
               onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 font-mono text-sm focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#090d16] border border-slate-800 rounded px-3 py-2 text-slate-100 font-mono text-sm focus:outline-none focus:border-indigo-500"
             />
-            {/* Quick Sizing Buttons */}
-            <div className="flex items-center gap-1">
-              {[10, 25, 50].map((qty) => (
-                <button
-                  key={qty}
-                  type="button"
-                  onClick={() => setQuantity(qty)}
-                  className="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px] font-mono"
-                >
-                  +{qty}
-                </button>
-              ))}
-            </div>
+            {[10, 25, 50].map((qty) => (
+              <button
+                key={qty}
+                type="button"
+                onClick={() => setQuantity(qty)}
+                className="px-2 py-2 bg-slate-800/80 hover:bg-slate-700 text-slate-300 rounded font-mono text-[10px]"
+              >
+                +{qty}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Limit Price Input if LIMIT selected */}
+        {/* Limit Price */}
         {orderType === 'LIMIT' && (
           <div>
-            <div className="flex justify-between text-slate-400 mb-1">
-              <span>Limit Price (₹):</span>
-              <span className="text-[11px] text-slate-500 font-mono">CMP: ₹{stock.currentPrice}</span>
+            <div className="flex justify-between text-slate-400 text-xs mb-1 font-mono">
+              <span>Price (₹):</span>
+              <span className="text-slate-500">Tick: 0.05</span>
             </div>
             <input
               type="number"
               step="0.05"
               value={limitPrice}
               onChange={(e) => setLimitPrice(parseFloat(e.target.value) || stock.currentPrice)}
-              className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 font-mono text-sm focus:outline-none focus:border-indigo-500"
+              className="w-full bg-[#090d16] border border-slate-800 rounded px-3 py-2 text-slate-100 font-mono text-sm focus:outline-none focus:border-indigo-500"
             />
           </div>
         )}
 
-        {/* Stop Loss & Take Profit (Risk Bracket) for BUY */}
+        {/* Risk Bracket (Stop Loss & Take Profit) */}
         {side === 'BUY' && (
-          <div className="border-t border-slate-800 pt-3 space-y-2">
+          <div className="border-t border-slate-800/80 pt-3 space-y-2">
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-1.5 text-slate-300 font-medium cursor-pointer">
+              <label className="flex items-center gap-1.5 text-slate-300 cursor-pointer text-xs">
                 <input
                   type="checkbox"
                   checked={enableBracket}
                   onChange={(e) => setEnableBracket(e.target.checked)}
-                  className="rounded bg-slate-950 border-slate-700 text-indigo-600 focus:ring-0"
+                  className="rounded bg-[#090d16] border-slate-800 text-indigo-600 focus:ring-0"
                 />
-                <span className="flex items-center gap-1">
-                  <Shield size={12} className="text-emerald-400" />
-                  <span>Risk Management Bracket</span>
+                <span className="font-medium flex items-center gap-1">
+                  <ShieldCheck size={13} className="text-emerald-400" />
+                  <span>Risk Bracket (SL / TP)</span>
                 </span>
               </label>
-              <span className="text-[10px] text-indigo-300">Recommended</span>
+              <span className="text-[10px] text-slate-500 font-mono">Recommended</span>
             </div>
 
             {enableBracket && (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div>
-                  <span className="text-[10px] text-rose-400 block mb-0.5">Stop-Loss (₹)</span>
+                  <span className="text-[10px] text-rose-400 font-mono block mb-0.5">Stop-Loss (₹)</span>
                   <input
                     type="number"
                     step="0.05"
                     value={stopLoss}
                     onChange={(e) => setStopLoss(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-slate-950 border border-rose-500/30 rounded px-2 py-1.5 text-slate-200 font-mono text-xs focus:outline-none"
+                    className="w-full bg-[#090d16] border border-slate-800 rounded px-2 py-1.5 text-slate-200 font-mono text-xs focus:outline-none"
                   />
-                  <span className="text-[9px] text-slate-500">
-                    Risk: -{(((stock.currentPrice - stopLoss) / stock.currentPrice) * 100).toFixed(1)}%
+                  <span className="text-[9px] text-slate-500 font-mono">
+                    -{(((stock.currentPrice - stopLoss) / stock.currentPrice) * 100).toFixed(1)}%
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-emerald-400 block mb-0.5">Take-Profit (₹)</span>
+                  <span className="text-[10px] text-emerald-400 font-mono block mb-0.5">Take-Profit (₹)</span>
                   <input
                     type="number"
                     step="0.05"
                     value={takeProfit}
                     onChange={(e) => setTakeProfit(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-slate-950 border border-emerald-500/30 rounded px-2 py-1.5 text-slate-200 font-mono text-xs focus:outline-none"
+                    className="w-full bg-[#090d16] border border-slate-800 rounded px-2 py-1.5 text-slate-200 font-mono text-xs focus:outline-none"
                   />
-                  <span className="text-[9px] text-slate-500">
-                    Reward: +{(((takeProfit - stock.currentPrice) / stock.currentPrice) * 100).toFixed(1)}%
+                  <span className="text-[9px] text-slate-500 font-mono">
+                    +{(((takeProfit - stock.currentPrice) / stock.currentPrice) * 100).toFixed(1)}%
                   </span>
                 </div>
               </div>
@@ -216,47 +220,35 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
           </div>
         )}
 
-        {/* Cost & Fee Summary */}
-        <div className="bg-slate-950/70 rounded-lg p-2.5 border border-slate-800 space-y-1 font-mono text-[11px]">
+        {/* Breakdown Box */}
+        <div className="bg-[#090d16] rounded border border-slate-800/80 p-2.5 space-y-1 font-mono text-[11px]">
           <div className="flex justify-between text-slate-400">
-            <span>Gross Order Value:</span>
+            <span>Value:</span>
             <span>₹{grossTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
           </div>
           <div className="flex justify-between text-slate-400">
-            <span>Simulated STT & Charges:</span>
+            <span>Charges (STT+Exch):</span>
             <span>₹{estimatedFees.toFixed(2)}</span>
           </div>
           <div className="flex justify-between text-slate-200 font-bold border-t border-slate-800/80 pt-1">
-            <span>{side === 'BUY' ? 'Total Required Cash:' : 'Net Receivable:'}</span>
+            <span>{side === 'BUY' ? 'Total Cash Req:' : 'Net Proceeds:'}</span>
             <span className={side === 'BUY' ? 'text-amber-400' : 'text-emerald-400'}>
               ₹{(side === 'BUY' ? totalRequired : grossTotal - estimatedFees).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
             </span>
           </div>
         </div>
 
-        {/* Validation Warning */}
-        {!canAfford && (
-          <div className="flex items-center gap-1.5 text-rose-400 text-[11px] bg-rose-950/30 border border-rose-500/30 p-2 rounded-lg">
-            <AlertCircle size={14} className="flex-shrink-0" />
-            <span>
-              {side === 'BUY' 
-                ? 'Insufficient virtual cash to place this order.' 
-                : 'Insufficient shares to execute sell order.'}
-            </span>
-          </div>
-        )}
-
-        {/* Submit Execution Button */}
+        {/* Submit */}
         <button
           type="submit"
           disabled={!canAfford}
-          className={`w-full py-2.5 rounded-lg font-bold text-xs tracking-wider uppercase transition shadow-md disabled:opacity-40 disabled:cursor-not-allowed ${
+          className={`w-full py-2.5 rounded font-bold font-mono text-xs tracking-wider uppercase transition disabled:opacity-40 disabled:cursor-not-allowed ${
             side === 'BUY'
-              ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-950'
-              : 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-950'
+              ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm'
+              : 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm'
           }`}
         >
-          {side} {quantity} {stock.symbol} @ {orderType === 'MARKET' ? 'Market' : `₹${execPrice}`}
+          {side} {quantity} {stock.symbol} @ {orderType === 'MARKET' ? 'MKT' : `₹${execPrice}`}
         </button>
       </form>
     </div>
