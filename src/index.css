@@ -1,8 +1,22 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* ─── Tailwind v4: class-based dark mode (NOT media-query) ─── */
+@custom-variant dark (&:is(.dark, .dark *));
 
+/* ─── Design Tokens ─── */
+@theme {
+  --color-canvas-light: #f4f8fc;
+  --color-canvas-dark: #080b10;
+  --color-card-dark: #0f141e;
+  --color-accent-sky: #0284c7;
+  --color-accent-sky-dark: #38bdf8;
+  --color-up-green: #10b981;
+  --color-down-red: #f43f5e;
+}
+
+/* ─── CSS Custom Properties ─── */
 @layer base {
+  /* Light mode (default) */
   :root {
     --bg-main: #f4f8fc;
     --bg-card: #ffffff;
@@ -15,10 +29,10 @@
     --up-green-bg: #ecfdf5;
     --down-red: #f43f5e;
     --down-red-bg: #fff1f2;
-    color-scheme: light;
   }
 
-  :root.dark, .dark {
+  /* Dark mode — ONLY triggered by .dark class, NOT by OS preference */
+  html.dark {
     --bg-main: #080b10;
     --bg-card: #0f141e;
     --border-subtle: #1e293b;
@@ -30,28 +44,41 @@
     --up-green-bg: #064e3b;
     --down-red: #fb7185;
     --down-red-bg: #4c0519;
-    color-scheme: dark;
   }
 
-  html, body {
-    background-color: var(--bg-main) !important;
-    color: var(--text-primary) !important;
+  /* ⚠️ Override Tailwind's built-in media-query dark tokens completely.
+     This ensures OS dark mode has ZERO effect; only the .dark class controls colors. */
+  @media (prefers-color-scheme: dark) {
+    :root:not(.dark) {
+      color-scheme: light;
+      --bg-main: #f4f8fc;
+      --bg-card: #ffffff;
+      --border-subtle: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --accent-sky: #0284c7;
+      --accent-sky-light: #e0f2fe;
+      --up-green: #10b981;
+      --up-green-bg: #ecfdf5;
+      --down-red: #f43f5e;
+      --down-red-bg: #fff1f2;
+    }
+  }
+
+  html, body, #root {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
     min-height: 100vh;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 }
 
-/* Tabular figures for all financial tables and price quotes */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Subtle fintech ticker animation */
+/* ─── Ticker animation ─── */
 @keyframes tickerLoop {
-  0% { transform: translateX(0); }
+  0%   { transform: translateX(0); }
   100% { transform: translateX(-50%); }
 }
 
@@ -65,21 +92,14 @@
   animation-play-state: paused;
 }
 
-/* Custom scrollbars matching theme */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* ─── Tabular nums for price tables ─── */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-.dark ::-webkit-scrollbar-thumb {
-  background: #334155;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
+
+/* ─── Custom scrollbar ─── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+html.dark ::-webkit-scrollbar-thumb { background: #334155; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }

@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TradeCraft | Interactive Stock Market Simulation & Financial Learning Platform</title>
+    <title>TradeCraft | Interactive Stock Market Simulation &amp; Financial Learning Platform</title>
+    <!-- Anti-flash: apply theme class BEFORE React loads to avoid white→dark flash -->
+    <script>
+      (function () {
+        var saved = localStorage.getItem('tradecraft_theme');
+        // Default to 'light' unless user explicitly chose 'dark'
+        if (saved === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      })();
+    </script>
   </head>
   <body class="antialiased min-h-screen selection:bg-sky-500 selection:text-white">
     <div id="root"></div>
