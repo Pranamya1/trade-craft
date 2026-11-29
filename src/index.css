@@ -1,61 +1,80 @@
 @import "tailwindcss";
 
 @layer base {
+  :root {
+    --bg-main: #f4f8fc;
+    --bg-card: #ffffff;
+    --border-subtle: #e2e8f0;
+    --text-primary: #0f172a;
+    --text-secondary: #64748b;
+    --accent-sky: #0284c7;
+    --accent-sky-light: #e0f2fe;
+    --up-green: #10b981;
+    --up-green-bg: #ecfdf5;
+    --down-red: #f43f5e;
+    --down-red-bg: #fff1f2;
+  }
+
+  .dark {
+    --bg-main: #080b10;
+    --bg-card: #0f141e;
+    --border-subtle: #1e293b;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --accent-sky: #38bdf8;
+    --accent-sky-light: #082f49;
+    --up-green: #34d399;
+    --up-green-bg: #064e3b;
+    --down-red: #fb7185;
+    --down-red-bg: #4c0519;
+  }
+
   body {
-    background-color: #090d16;
-    color: #f1f5f9;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
 
-/* Custom glow and float animations */
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+/* Tabular figures for all financial tables and price quotes */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-@keyframes pulseGlow {
-  0%, 100% { opacity: 0.35; transform: scale(1); }
-  50% { opacity: 0.65; transform: scale(1.05); }
-}
-
-@keyframes tickerScroll {
+/* Subtle fintech ticker animation */
+@keyframes tickerLoop {
   0% { transform: translateX(0); }
   100% { transform: translateX(-50%); }
 }
 
-.animate-float {
-  animation: float 4s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 5s ease-in-out infinite;
-}
-
-.animate-ticker {
+.animate-ticker-smooth {
   display: flex;
   width: max-content;
-  animation: tickerScroll 25s linear infinite;
+  animation: tickerLoop 30s linear infinite;
 }
 
-.animate-ticker:hover {
+.animate-ticker-smooth:hover {
   animation-play-state: paused;
 }
 
-/* Custom scrollbars */
+/* Custom scrollbars matching theme */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
   background: #334155;
-  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #94a3b8;
 }
-

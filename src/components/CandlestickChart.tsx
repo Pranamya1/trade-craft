@@ -19,6 +19,7 @@ interface TradingViewChartProps {
   stopLoss?: number;
   takeProfit?: number;
   height?: number;
+  isDark?: boolean;
 }
 
 export const CandlestickChart: React.FC<TradingViewChartProps> = ({
@@ -26,65 +27,64 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
   entryPrice,
   stopLoss,
   takeProfit,
-  height = 420
+  height = 430,
+  isDark = false
 }) => {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
   const [activeLegend, setActiveLegend] = useState<Candle | null>(null);
-  const [timeframe, setTimeframe] = useState<'1D' | '1H' | '15M'>('1D');
+  const [timeframe, setTimeframe] = useState<'15M' | '1H' | '1D'>('1D');
 
   useEffect(() => {
     if (!chartContainerRef.current) return;
 
-    // Initialize TradingView Lightweight Chart
+    const bgColor = isDark ? '#0f141e' : '#ffffff';
+    const gridColor = isDark ? '#1e293b' : '#f1f5f9';
+    const textColor = isDark ? '#94a3b8' : '#64748b';
+
     const chart = createChart(chartContainerRef.current, {
       layout: {
-        background: { type: ColorType.Solid, color: '#0b0f19' },
-        textColor: '#94a3b8',
+        background: { type: ColorType.Solid, color: bgColor },
+        textColor,
         fontSize: 11,
-        fontFamily: "'JetBrains Mono', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
       },
       grid: {
-        vertLines: { color: '#161e2e' },
-        horzLines: { color: '#161e2e' }
+        vertLines: { color: gridColor },
+        horzLines: { color: gridColor }
       },
       crosshair: {
         mode: CrosshairMode.Normal,
         vertLine: {
-          color: '#475569',
+          color: isDark ? '#475569' : '#cbd5e1',
           width: 1,
           style: 3,
-          labelBackgroundColor: '#1e293b'
+          labelBackgroundColor: isDark ? '#1e293b' : '#0f172a'
         },
         horzLine: {
-          color: '#475569',
+          color: isDark ? '#475569' : '#cbd5e1',
           width: 1,
           style: 3,
-          labelBackgroundColor: '#1e293b'
+          labelBackgroundColor: isDark ? '#1e293b' : '#0f172a'
         }
       },
       rightPriceScale: {
-        borderColor: '#1e293b',
-        scaleMargins: {
-          top: 0.1,
-          bottom: 0.25
-        }
+        borderColor: gridColor,
+        scaleMargins: { top: 0.1, bottom: 0.25 }
       },
       timeScale: {
-        borderColor: '#1e293b',
+        borderColor: gridColor,
         timeVisible: true,
         secondsVisible: false
       },
-      handleScroll: { vertTouchDrag: false },
       width: chartContainerRef.current.clientWidth,
       height
     });
 
     chartRef.current = chart;
 
-    // Candlestick Series (Professional Green/Red Palette)
     const candleSeries = chart.addSeries(CandlestickSeries, {
       upColor: '#10b981',
       downColor: '#f43f5e',
@@ -95,17 +95,13 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
     });
     candleSeriesRef.current = candleSeries;
 
-    // Volume Histogram Series
     const volumeSeries = chart.addSeries(HistogramSeries, {
-      color: '#334155',
-      priceFormat: {
-        type: 'volume'
-      },
-      priceScaleId: '' // overlay
+      color: isDark ? '#334155' : '#cbd5e1',
+      priceFormat: { type: 'volume' },
+      priceScaleId: ''
     });
     volumeSeriesRef.current = volumeSeries;
 
-    // Resize handler
     const handleResize = () => {
       if (chartContainerRef.current && chartRef.current) {
         chartRef.current.applyOptions({
@@ -115,7 +111,6 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
     };
     window.addEventListener('resize', handleResize);
 
-    // Crosshair move subscriber for real-time OHLC legend
     chart.subscribeCrosshairMove((param) => {
       if (!param || !param.time || !param.seriesData) {
         setActiveLegend(null);
@@ -139,13 +134,11 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
       chart.remove();
       chartRef.current = null;
     };
-  }, [height]);
+  }, [height, isDark]);
 
-  // Update Data & Overlays when stock changes
   useEffect(() => {
     if (!candleSeriesRef.current || !volumeSeriesRef.current || !stock.candles) return;
 
-    // Format data for lightweight-charts
     const chartData: CandlestickData[] = stock.candles.map(c => ({
       time: c.time,
       open: c.open,
@@ -157,17 +150,16 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
     const volumeData: HistogramData[] = stock.candles.map(c => ({
       time: c.time,
       value: c.volume,
-      color: c.close >= c.open ? 'rgba(16, 185, 129, 0.25)' : 'rgba(244, 63, 94, 0.25)'
+      color: c.close >= c.open ? 'rgba(16, 185, 129, 0.3)' : 'rgba(244, 63, 94, 0.3)'
     }));
 
     candleSeriesRef.current.setData(chartData);
     volumeSeriesRef.current.setData(volumeData);
 
-    // Apply Price Lines for Entry, StopLoss, and TakeProfit
     if (entryPrice) {
       candleSeriesRef.current.createPriceLine({
         price: entryPrice,
-        color: '#38bdf8',
+        color: '#0284c7',
         lineWidth: 1,
         lineStyle: 2,
         axisLabelVisible: true,
@@ -206,26 +198,26 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
   const display = activeLegend || latest;
 
   return (
-    <div className="w-full bg-[#0b0f19] border border-slate-800/80 rounded-lg overflow-hidden shadow-2xl flex flex-col">
-      {/* Top Professional Instrument Header Strip */}
-      <div className="px-4 py-2.5 bg-[#0f1422] border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+    <div className="w-full bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm flex flex-col">
+      {/* Top Instrument Header Strip */}
+      <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-100 text-sm tracking-wide font-mono">{stock.symbol}</span>
-            <span className="text-[11px] text-slate-400 font-sans">{stock.name}</span>
+          <div className="flex items-baseline gap-2">
+            <span className="font-extrabold text-slate-900 dark:text-slate-100 text-sm tracking-tight">{stock.symbol}</span>
+            <span className="text-xs text-slate-500 hidden sm:inline">{stock.name}</span>
           </div>
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-800 text-slate-300">
-            NSE EQ
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            {stock.sector}
           </span>
 
           {/* Timeframe pill switches */}
-          <div className="flex items-center bg-slate-900 rounded p-0.5 border border-slate-800 ml-2">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-900 rounded-lg p-0.5 border border-slate-200/60 dark:border-slate-800 ml-1">
             {(['15M', '1H', '1D'] as const).map(tf => (
               <button
                 key={tf}
                 onClick={() => setTimeframe(tf)}
-                className={`px-2 py-0.5 rounded text-[10px] font-mono transition ${
-                  timeframe === tf ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400 hover:text-slate-200'
+                className={`px-2.5 py-0.5 rounded-md text-[10px] font-semibold transition ${
+                  timeframe === tf ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500'
                 }`}
               >
                 {tf}
@@ -237,16 +229,16 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
         {/* Real-time OHLC Legend */}
         {display && (
           <div className="flex items-center gap-3 font-mono text-[11px]">
-            <div><span className="text-slate-500">O</span> <span className="text-slate-200">{display.open.toFixed(2)}</span></div>
-            <div><span className="text-slate-500">H</span> <span className="text-emerald-400">{display.high.toFixed(2)}</span></div>
-            <div><span className="text-slate-500">L</span> <span className="text-rose-400">{display.low.toFixed(2)}</span></div>
-            <div><span className="text-slate-500">C</span> <span className={display.close >= display.open ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>{display.close.toFixed(2)}</span></div>
+            <div><span className="text-slate-400">O:</span> <span className="text-slate-800 dark:text-slate-200 font-semibold">{display.open.toFixed(2)}</span></div>
+            <div><span className="text-slate-400">H:</span> <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{display.high.toFixed(2)}</span></div>
+            <div><span className="text-slate-400">L:</span> <span className="text-rose-600 dark:text-rose-400 font-semibold">{display.low.toFixed(2)}</span></div>
+            <div><span className="text-slate-400">C:</span> <span className={display.close >= display.open ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-rose-600 dark:text-rose-400 font-bold'}>{display.close.toFixed(2)}</span></div>
           </div>
         )}
 
-        <div className="flex items-center gap-2 font-mono text-[11px]">
-          <span className="text-slate-500">Vol:</span>
-          <span className="text-slate-300">{(stock.volume / 1000).toFixed(0)}K</span>
+        <div className="flex items-center gap-2 font-mono text-[11px] text-slate-500">
+          <span>Vol:</span>
+          <span className="text-slate-700 dark:text-slate-300 font-semibold">{(stock.volume / 1000).toFixed(0)}K</span>
         </div>
       </div>
 

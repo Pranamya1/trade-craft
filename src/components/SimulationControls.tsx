@@ -4,8 +4,8 @@ import {
   Pause, 
   FastForward, 
   RotateCcw, 
-  Zap, 
-  AlertTriangle,
+  Clock,
+  Sliders,
   Compass
 } from 'lucide-react';
 import { MarketRegime } from '../types/market';
@@ -34,63 +34,63 @@ export const SimulationControls: React.FC<SimulationControlsProps> = ({
   onChangeSpeed
 }) => {
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 shadow-lg flex flex-wrap items-center justify-between gap-3 text-sm">
-      {/* Play / Step / Fast Forward buttons */}
+    <div className="bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 rounded-xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs">
+      {/* Playback Controls */}
       <div className="flex items-center gap-2">
         <button
           onClick={onTogglePlay}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-semibold text-xs tracking-wide transition shadow-sm ${
+          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-bold text-xs tracking-wide transition shadow-sm ${
             isPlaying 
               ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold' 
-              : 'bg-emerald-500 hover:bg-emerald-600 text-white'
+              : 'bg-emerald-600 hover:bg-emerald-700 text-white'
           }`}
         >
-          {isPlaying ? <Pause size={14} className="fill-current" /> : <Play size={14} className="fill-current" />}
-          {isPlaying ? 'PAUSE MARKET' : 'RESUME TICK'}
+          {isPlaying ? <Pause size={13} className="fill-current" /> : <Play size={13} className="fill-current" />}
+          <span>{isPlaying ? 'PAUSE TICK' : 'PLAY LIVE'}</span>
         </button>
 
         <button
           onClick={onStepForward}
           disabled={isPlaying}
-          className="flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium disabled:opacity-40 transition"
-          title="Step forward by exactly 1 market candle"
+          className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition disabled:opacity-40"
+          title="Step forward by exactly 1 market day"
         >
-          <span>Step 1D</span>
+          Step 1D
         </button>
 
         <button
           onClick={onFastForward5x}
-          className="flex items-center gap-1 px-3 py-2 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/30 text-xs font-medium transition"
+          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-900 font-semibold text-xs transition"
           title="Fast-forward simulation by 5 trading periods"
         >
-          <FastForward size={14} />
+          <FastForward size={13} />
           <span>Fast +5D</span>
         </button>
 
         <button
           onClick={onResetMarket}
-          className="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-rose-400 transition"
-          title="Reset chart and simulation state"
+          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          title="Reset market prices to baseline"
         >
           <RotateCcw size={14} />
         </button>
       </div>
 
       {/* Speed Selector */}
-      <div className="flex items-center gap-1.5 bg-slate-950/60 p-1 rounded-lg border border-slate-800 text-xs">
-        <span className="text-slate-500 px-2 text-[11px] font-mono">Speed:</span>
+      <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200/80 dark:border-slate-800 text-[11px] font-mono">
+        <span className="text-slate-400 px-2">Speed:</span>
         {[
-          { label: '1x (2.5s)', speed: 2500 },
-          { label: '2x (1.2s)', speed: 1200 },
-          { label: '5x (0.5s)', speed: 500 }
+          { label: '1x', speed: 2500 },
+          { label: '2x', speed: 1200 },
+          { label: '5x', speed: 500 }
         ].map(item => (
           <button
             key={item.speed}
             onClick={() => onChangeSpeed(item.speed)}
-            className={`px-2 py-1 rounded text-[11px] font-medium transition ${
+            className={`px-2 py-0.5 rounded font-bold transition ${
               simulationSpeedMs === item.speed
-                ? 'bg-indigo-600 text-white font-bold'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
             }`}
           >
             {item.label}
@@ -98,23 +98,23 @@ export const SimulationControls: React.FC<SimulationControlsProps> = ({
         ))}
       </div>
 
-      {/* Market Regime Switcher */}
+      {/* Market Regime */}
       <div className="flex items-center gap-2">
-        <span className="text-slate-400 text-xs flex items-center gap-1">
-          <Compass size={13} className="text-indigo-400" />
+        <span className="text-slate-500 text-xs flex items-center gap-1">
+          <Compass size={13} className="text-sky-600 dark:text-sky-400" />
           <span>Regime:</span>
         </span>
         <select
           value={currentRegime}
           onChange={(e) => onChangeRegime(e.target.value as MarketRegime)}
-          className="bg-slate-950 border border-slate-700 text-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-indigo-500"
+          className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none focus:border-sky-500"
         >
-          <option value="BULL">🚀 Bull Trend (Rally)</option>
-          <option value="BEAR">📉 Bear Market (Downtrend)</option>
-          <option value="CRASH">💥 Macro Crash / Black Swan</option>
-          <option value="HIGH_VOLATILITY">⚡ High Volatility Whipsaw</option>
+          <option value="BULL">🚀 Bull Trend</option>
+          <option value="BEAR">📉 Bear Market</option>
+          <option value="CRASH">💥 Macro Crash</option>
+          <option value="HIGH_VOLATILITY">⚡ High Volatility</option>
           <option value="SIDEWAYS">↔️ Sideways Consolidation</option>
-          <option value="EARNINGS_BREAKOUT">🎯 Earnings Gap Up</option>
+          <option value="EARNINGS_BREAKOUT">🎯 Earnings Breakout</option>
         </select>
       </div>
     </div>

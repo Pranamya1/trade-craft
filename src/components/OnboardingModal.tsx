@@ -7,10 +7,8 @@ import {
   ShieldCheck, 
   TrendingUp, 
   BrainCircuit, 
-  Compass, 
-  Award,
-  Zap,
-  Target
+  Target,
+  Zap
 } from 'lucide-react';
 import { UserProfile } from '../types/market';
 
@@ -44,17 +42,17 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
-      <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 relative overflow-hidden space-y-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-black/70 backdrop-blur-sm animate-fadeIn">
+      <div className="w-full max-w-lg bg-white dark:bg-[#0f141e] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6">
         {/* Step Indicator Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold text-xs">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-900 flex items-center justify-center text-sky-600 dark:text-sky-400 font-bold text-xs">
               {step}/3
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-100">Trader Onboarding</h3>
-              <p className="text-[11px] text-slate-400">Personalize your learning & AI tutor guidance</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Setup Your Learning Desk</h3>
+              <p className="text-[11px] text-slate-500">Personalize your AI Coach & trading rules</p>
             </div>
           </div>
 
@@ -63,7 +61,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               <div
                 key={s}
                 className={`w-6 h-1.5 rounded-full transition-all ${
-                  s === step ? 'bg-indigo-500 w-8' : s < step ? 'bg-emerald-400' : 'bg-slate-800'
+                  s === step ? 'bg-sky-600 w-8' : s < step ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-800'
                 }`}
               />
             ))}
@@ -72,49 +70,49 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
         {/* STEP 1: Experience Level */}
         {step === 1 && (
-          <div className="space-y-4 animate-fadeIn">
+          <div className="space-y-4">
             <div>
-              <h4 className="text-lg font-bold text-slate-100">What is your stock market experience?</h4>
-              <p className="text-xs text-slate-400 mt-1">This tunes the AI Tutor's explanations to your vocabulary level.</p>
+              <h4 className="text-base font-bold text-slate-900 dark:text-slate-100">What is your stock market experience?</h4>
+              <p className="text-xs text-slate-500 mt-0.5">This adjusts the AI Coach to explain concepts in simple, jargon-free words.</p>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {[
                 {
                   id: 'BEGINNER',
-                  title: 'Complete Beginner (Never Traded)',
-                  desc: 'I want plain English explanations without heavy financial jargon.',
-                  icon: <Sparkles className="text-amber-400" size={18} />
+                  title: 'Complete Beginner',
+                  desc: 'Never traded before. I want simple explanations and safe practice.',
+                  icon: <Sparkles className="text-amber-500" size={18} />
                 },
                 {
                   id: 'INTERMEDIATE',
-                  title: 'Intermediate (Know Candlesticks & Basics)',
-                  desc: 'I understand support, resistance, and market orders, but struggle with risk sizing.',
-                  icon: <TrendingUp className="text-indigo-400" size={18} />
+                  title: 'Intermediate Trader',
+                  desc: 'I know basic charts & candlesticks, but need to build consistent discipline.',
+                  icon: <TrendingUp className="text-sky-500" size={18} />
                 },
                 {
                   id: 'ADVANCED',
-                  title: 'Experienced (Looking to Polish Discipline)',
-                  desc: 'Focus on curb-checking emotional revenge trades and high-beta whipsaws.',
-                  icon: <Target className="text-emerald-400" size={18} />
+                  title: 'Experienced Trader',
+                  desc: 'Focus on curb-checking emotional revenge trades and volatility drawdowns.',
+                  icon: <Target className="text-emerald-500" size={18} />
                 }
               ].map((lvl) => (
                 <button
                   key={lvl.id}
                   onClick={() => setExperienceLevel(lvl.id as any)}
-                  className={`w-full text-left p-4 rounded-xl border transition flex items-start gap-3.5 ${
+                  className={`w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${
                     experienceLevel === lvl.id
-                      ? 'bg-indigo-950/40 border-indigo-500 text-white shadow-md'
-                      : 'bg-slate-950/50 border-slate-800 text-slate-300 hover:border-slate-700'
+                      ? 'bg-sky-50/60 dark:bg-sky-950/40 border-sky-400 text-slate-900 dark:text-white shadow-sm'
+                      : 'bg-white dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                   }`}
                 >
                   <div className="mt-0.5">{lvl.icon}</div>
                   <div className="flex-1">
-                    <div className="font-bold text-sm text-slate-100">{lvl.title}</div>
-                    <div className="text-xs text-slate-400 mt-0.5">{lvl.desc}</div>
+                    <div className="font-bold text-xs text-slate-900 dark:text-slate-100">{lvl.title}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">{lvl.desc}</div>
                   </div>
                   {experienceLevel === lvl.id && (
-                    <CheckCircle2 size={18} className="text-indigo-400 flex-shrink-0" />
+                    <CheckCircle2 size={16} className="text-sky-600 dark:text-sky-400 flex-shrink-0" />
                   )}
                 </button>
               ))}
@@ -124,49 +122,49 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
         {/* STEP 2: Primary Goal */}
         {step === 2 && (
-          <div className="space-y-4 animate-fadeIn">
+          <div className="space-y-4">
             <div>
-              <h4 className="text-lg font-bold text-slate-100">What is your #1 goal on TradeCraft?</h4>
-              <p className="text-xs text-slate-400 mt-1">We will prioritize relevant curriculum modules and scenario stress tests.</p>
+              <h4 className="text-base font-bold text-slate-900 dark:text-slate-100">What is your primary goal?</h4>
+              <p className="text-xs text-slate-500 mt-0.5">We will tailor scenario stress tests to match your focus.</p>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {[
                 {
                   id: 'LEARN_BASICS',
-                  title: 'Master Market Mechanics & Charts',
-                  desc: 'Learn bid-ask spreads, order books, and candlestick formations.',
-                  icon: <Compass className="text-sky-400" size={18} />
+                  title: 'Learn How the Market Moves',
+                  desc: 'Understand order books, bid-ask spreads, and candlestick patterns.',
+                  icon: <TrendingUp className="text-sky-500" size={18} />
                 },
                 {
                   id: 'RISK_MANAGEMENT',
-                  title: 'Build Strict Risk Discipline',
-                  desc: 'Master the 1-2% risk rule, stop-loss placement, and asymmetric risk/reward.',
-                  icon: <ShieldCheck className="text-emerald-400" size={18} />
+                  title: 'Practice Risk Management',
+                  desc: 'Master Stop-Loss brackets, the 1-2% rule, and risk/reward calculations.',
+                  icon: <ShieldCheck className="text-emerald-500" size={18} />
                 },
                 {
                   id: 'CURB_EMOTIONS',
                   title: 'Overcome FOMO & Panic Selling',
-                  desc: 'Train under realistic simulated market crashes and volatility spikes.',
-                  icon: <BrainCircuit className="text-indigo-400" size={18} />
+                  desc: 'Simulate high-volatility crashes and train yourself not to panic.',
+                  icon: <BrainCircuit className="text-purple-500" size={18} />
                 }
               ].map((goal) => (
                 <button
                   key={goal.id}
                   onClick={() => setPrimaryGoal(goal.id as any)}
-                  className={`w-full text-left p-4 rounded-xl border transition flex items-start gap-3.5 ${
+                  className={`w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${
                     primaryGoal === goal.id
-                      ? 'bg-indigo-950/40 border-indigo-500 text-white shadow-md'
-                      : 'bg-slate-950/50 border-slate-800 text-slate-300 hover:border-slate-700'
+                      ? 'bg-sky-50/60 dark:bg-sky-950/40 border-sky-400 text-slate-900 dark:text-white shadow-sm'
+                      : 'bg-white dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                   }`}
                 >
                   <div className="mt-0.5">{goal.icon}</div>
                   <div className="flex-1">
-                    <div className="font-bold text-sm text-slate-100">{goal.title}</div>
-                    <div className="text-xs text-slate-400 mt-0.5">{goal.desc}</div>
+                    <div className="font-bold text-xs text-slate-900 dark:text-slate-100">{goal.title}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">{goal.desc}</div>
                   </div>
                   {primaryGoal === goal.id && (
-                    <CheckCircle2 size={18} className="text-indigo-400 flex-shrink-0" />
+                    <CheckCircle2 size={16} className="text-sky-600 dark:text-sky-400 flex-shrink-0" />
                   )}
                 </button>
               ))}
@@ -174,33 +172,26 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           </div>
         )}
 
-        {/* STEP 3: Risk Tolerance & Account Grant */}
+        {/* STEP 3: Virtual Practice Grant */}
         {step === 3 && (
-          <div className="space-y-4 animate-fadeIn">
+          <div className="space-y-4">
             <div>
-              <h4 className="text-lg font-bold text-slate-100">Your Virtual Trading Grant is Ready</h4>
-              <p className="text-xs text-slate-400 mt-1">Review your initial simulation parameters.</p>
+              <h4 className="text-base font-bold text-slate-900 dark:text-slate-100">Practice Capital Granted</h4>
+              <p className="text-xs text-slate-500 mt-0.5">Your sandbox account is ready with virtual funds.</p>
             </div>
 
-            {/* Virtual Grant Card */}
-            <div className="p-5 rounded-2xl bg-gradient-to-br from-indigo-950/60 to-emerald-950/30 border border-indigo-500/30 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-indigo-300 uppercase tracking-wider">Starting Balance Credited</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  Virtual SIM
-                </span>
-              </div>
-              <div className="text-3xl font-extrabold font-mono text-white">
+            <div className="p-5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-900 space-y-2">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-sky-700 dark:text-sky-400">Available Simulation Balance</span>
+              <div className="text-3xl font-extrabold font-mono text-slate-900 dark:text-white">
                 ₹1,00,000.00
               </div>
-              <p className="text-xs text-slate-300">
-                You can reset this capital at any time. All trades execute in a sandboxed deterministic engine without real money risk.
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                You can practice executing real market and limit orders. You can reset this balance at any time from your settings.
               </p>
             </div>
 
-            {/* Risk tolerance picker */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-300">Set Recommended Max Risk Per Trade:</label>
+            <div className="space-y-1.5 pt-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Recommended Max Risk Per Trade:</label>
               <div className="grid grid-cols-3 gap-2">
                 {[
                   { id: 'CONSERVATIVE', label: '1% Rule (₹1,000)', sub: 'Conservative' },
@@ -213,8 +204,8 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     onClick={() => setRiskTolerance(r.id as any)}
                     className={`p-2.5 rounded-xl border text-center transition ${
                       riskTolerance === r.id
-                        ? 'bg-indigo-600/30 border-indigo-500 text-white'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-sky-50 dark:bg-sky-950 border-sky-500 text-sky-800 dark:text-sky-300'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 hover:text-slate-700'
                     }`}
                   >
                     <div className="font-bold text-xs">{r.sub}</div>
@@ -226,12 +217,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           </div>
         )}
 
-        {/* Footer Navigation Buttons */}
-        <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+        {/* Navigation */}
+        <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
           {step > 1 ? (
             <button
               onClick={() => setStep(step - 1)}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition"
+              className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition"
             >
               <ArrowLeft size={14} />
               <span>Back</span>
@@ -241,7 +232,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           {step < 3 ? (
             <button
               onClick={() => setStep(step + 1)}
-              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center gap-1.5 transition shadow-lg shadow-indigo-600/20"
+              className="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs flex items-center gap-1.5 transition shadow-sm"
             >
               <span>Continue</span>
               <ArrowRight size={14} />
@@ -249,9 +240,9 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           ) : (
             <button
               onClick={handleFinish}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-500 hover:to-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-lg shadow-emerald-600/20"
+              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm"
             >
-              <span>Enter Trading Desk</span>
+              <span>Start Trading</span>
               <Zap size={14} className="fill-current" />
             </button>
           )}

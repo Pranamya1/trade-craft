@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { LESSONS } from '../data/lessons';
-import { Lesson, QuizQuestion } from '../types/market';
+import { Lesson } from '../types/market';
 import { 
   BookOpen, 
   CheckCircle2, 
@@ -8,7 +8,6 @@ import {
   Award, 
   Clock, 
   ChevronRight, 
-  ArrowLeft,
   Sparkles,
   Lightbulb
 } from 'lucide-react';
@@ -41,7 +40,6 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
 
   const handleGradeQuiz = () => {
     setQuizSubmitted(true);
-    // If all answered correctly, trigger completion
     const questions = currentLesson.quiz || [];
     const allCorrect = questions.every(q => activeQuizAnswers[q.id] === q.correctAnswer);
     if (allCorrect) {
@@ -55,29 +53,29 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      {/* Sidebar Lesson Navigation */}
-      <div className="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Sidebar: Module Nav (4 cols) */}
+      <div className="lg:col-span-4 bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2">
-            <BookOpen size={18} className="text-indigo-400" />
-            <h2 className="font-bold text-slate-100 text-sm tracking-wide">Structured Curriculum</h2>
+            <BookOpen size={18} className="text-sky-600 dark:text-sky-400" />
+            <h2 className="font-extrabold text-slate-900 dark:text-slate-100 text-sm">Learning Academy</h2>
           </div>
-          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
-            {completedLessonIds.length} / {LESSONS.length} Done
+          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 font-mono">
+            {completedLessonIds.length} of {LESSONS.length} Done
           </span>
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden mb-4">
+        <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
           <div 
-            className="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full transition-all duration-500"
+            className="bg-sky-600 h-full transition-all duration-500"
             style={{ width: `${(completedLessonIds.length / LESSONS.length) * 100}%` }}
           />
         </div>
 
         {/* Lesson List */}
-        <div className="space-y-2">
+        <div className="space-y-1.5 pt-1">
           {LESSONS.map((lesson) => {
             const isDone = completedLessonIds.includes(lesson.id);
             const isSelected = lesson.id === currentLesson.id;
@@ -89,17 +87,17 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
                   setSelectedLessonId(lesson.id);
                   resetQuiz();
                 }}
-                className={`w-full text-left p-3 rounded-lg border transition flex items-start gap-3 ${
+                className={`w-full text-left p-3 rounded-xl border transition flex items-start gap-3 ${
                   isSelected
-                    ? 'bg-indigo-600/15 border-indigo-500/50 text-white'
-                    : 'bg-slate-950/40 border-slate-800/80 text-slate-300 hover:bg-slate-800/40 hover:border-slate-700'
+                    ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-400 text-slate-900 dark:text-white shadow-sm'
+                    : 'bg-white dark:bg-slate-900/40 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                 }`}
               >
                 <div className="mt-0.5">
                   {isDone ? (
-                    <CheckCircle2 size={16} className="text-emerald-400 fill-emerald-950" />
+                    <CheckCircle2 size={16} className="text-emerald-500" />
                   ) : (
-                    <div className="w-4 h-4 rounded-full border border-slate-600 flex items-center justify-center text-[10px] text-slate-400 font-mono">
+                    <div className="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 flex items-center justify-center text-[10px] text-slate-500 font-mono">
                       {lesson.moduleIndex}
                     </div>
                   )}
@@ -109,7 +107,7 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
                     <span>{lesson.category}</span>
                     <span className="flex items-center gap-1"><Clock size={10} /> {lesson.duration}</span>
                   </div>
-                  <h4 className="font-semibold text-xs leading-snug line-clamp-1">{lesson.title}</h4>
+                  <h4 className="font-bold text-xs leading-snug line-clamp-1">{lesson.title}</h4>
                 </div>
               </button>
             );
@@ -117,90 +115,89 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
         </div>
       </div>
 
-      {/* Main Lesson Content Area */}
-      <div className="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-xl p-6 shadow-xl space-y-6">
+      {/* Main Content Pane (8 cols) */}
+      <div className="lg:col-span-8 bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
         {/* Header */}
-        <div className="border-b border-slate-800 pb-4">
+        <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center justify-between gap-3 mb-2">
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-900">
               Module {currentLesson.moduleIndex}: {currentLesson.category}
             </span>
             {isCompleted && (
-              <span className="flex items-center gap-1.5 text-xs text-emerald-400 font-medium bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+              <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-semibold bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
                 <CheckCircle2 size={13} /> Completed
               </span>
             )}
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-100">{currentLesson.title}</h1>
-          <p className="text-sm text-slate-400 mt-1">{currentLesson.summary}</p>
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">{currentLesson.title}</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">{currentLesson.summary}</p>
         </div>
 
         {/* Key Takeaways Card */}
-        <div className="bg-gradient-to-br from-indigo-950/40 to-slate-900/80 border border-indigo-900/40 rounded-xl p-4">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5 mb-2.5">
+        <div className="bg-sky-50/70 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900/60 rounded-xl p-4">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300 flex items-center gap-1.5 mb-2.5">
             <Sparkles size={14} /> Core Educational Principles
           </h3>
           <ul className="space-y-2">
             {currentLesson.keyTakeaways.map((takeaway, idx) => (
-              <li key={idx} className="flex items-start gap-2 text-xs text-slate-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 mt-1.5 flex-shrink-0" />
+              <li key={idx} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-600 mt-1.5 flex-shrink-0" />
                 <span>{takeaway}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        {/* Main Lesson Text / Content */}
-        <div className="prose prose-invert prose-sm max-w-none space-y-4 text-slate-300 leading-relaxed font-sans">
+        {/* Prose Content */}
+        <div className="space-y-4 text-slate-700 dark:text-slate-300 text-xs sm:text-sm leading-relaxed">
           {currentLesson.content.split('\n\n').map((paragraph, idx) => {
             if (paragraph.startsWith('### ')) {
-              return <h3 key={idx} className="text-lg font-bold text-slate-100 mt-4 mb-2">{paragraph.replace('### ', '')}</h3>;
+              return <h3 key={idx} className="text-lg font-bold text-slate-900 dark:text-slate-100 mt-4 mb-2">{paragraph.replace('### ', '')}</h3>;
             }
             if (paragraph.startsWith('#### ')) {
-              return <h4 key={idx} className="text-sm font-semibold text-indigo-300 mt-3 mb-1">{paragraph.replace('#### ', '')}</h4>;
+              return <h4 key={idx} className="text-sm font-bold text-sky-700 dark:text-sky-400 mt-3 mb-1">{paragraph.replace('#### ', '')}</h4>;
             }
-            return <p key={idx} className="text-slate-300 text-xs sm:text-sm">{paragraph}</p>;
+            return <p key={idx}>{paragraph}</p>;
           })}
         </div>
 
-        {/* Interactive Knowledge Check Quiz */}
+        {/* Quiz Assessment */}
         {currentLesson.quiz && currentLesson.quiz.length > 0 && (
-          <div className="border-t border-slate-800 pt-6 mt-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-slate-100 text-base flex items-center gap-2">
-                <HelpCircle size={18} className="text-amber-400" />
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-6 mt-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-slate-900 dark:text-slate-100 text-base flex items-center gap-2">
+                <HelpCircle size={18} className="text-sky-600 dark:text-sky-400" />
                 <span>Knowledge Check & Scenario Assessment</span>
               </h3>
-              <span className="text-xs text-slate-500 font-mono">
+              <span className="text-xs text-slate-400 font-mono">
                 {currentLesson.quiz.length} Questions
               </span>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-4">
               {currentLesson.quiz.map((q, qIndex) => {
                 const selectedOpt = activeQuizAnswers[q.id];
-                const hasSelected = selectedOpt !== undefined;
 
                 return (
-                  <div key={q.id} className="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4">
-                    <p className="font-medium text-slate-200 text-sm mb-3">
-                      <span className="text-indigo-400 font-bold mr-2">Q{qIndex + 1}.</span>
+                  <div key={q.id} className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 space-y-3">
+                    <p className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
+                      <span className="text-sky-600 dark:text-sky-400 mr-2">Q{qIndex + 1}.</span>
                       {q.question}
                     </p>
 
                     <div className="space-y-2">
                       {q.options.map((option, optIdx) => {
-                        let btnStyle = 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700';
+                        let btnStyle = 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300';
 
                         if (selectedOpt === optIdx) {
-                          btnStyle = 'bg-indigo-600/20 border-indigo-500 text-indigo-200 font-medium';
+                          btnStyle = 'bg-sky-50 dark:bg-sky-950/60 border-sky-500 text-sky-900 dark:text-sky-200 font-semibold';
                         }
 
                         if (quizSubmitted) {
                           if (optIdx === q.correctAnswer) {
-                            btnStyle = 'bg-emerald-950/60 border-emerald-500 text-emerald-200 font-semibold';
+                            btnStyle = 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-semibold';
                           } else if (selectedOpt === optIdx) {
-                            btnStyle = 'bg-rose-950/60 border-rose-500 text-rose-200';
+                            btnStyle = 'bg-rose-50 dark:bg-rose-950/60 border-rose-500 text-rose-800 dark:text-rose-200';
                           }
                         }
 
@@ -212,19 +209,18 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
                           >
                             <span>{option}</span>
                             {quizSubmitted && optIdx === q.correctAnswer && (
-                              <CheckCircle2 size={15} className="text-emerald-400" />
+                              <CheckCircle2 size={15} className="text-emerald-500" />
                             )}
                           </button>
                         );
                       })}
                     </div>
 
-                    {/* Feedback Explanation */}
                     {quizSubmitted && (
-                      <div className="mt-3 p-3 rounded-lg bg-slate-900/90 border border-slate-800 text-xs text-slate-300 flex items-start gap-2">
-                        <Lightbulb size={15} className="text-amber-400 mt-0.5 flex-shrink-0" />
+                      <div className="p-3 rounded-lg bg-sky-50 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2">
+                        <Lightbulb size={15} className="text-amber-500 mt-0.5 flex-shrink-0" />
                         <div>
-                          <span className="font-bold text-slate-200 block mb-0.5">Tutor Explanation:</span>
+                          <span className="font-bold text-slate-900 dark:text-slate-100 block mb-0.5">Tutor Explanation:</span>
                           {q.explanation}
                         </div>
                       </div>
@@ -235,12 +231,12 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
             </div>
 
             {/* Submit Quiz Actions */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
               {!quizSubmitted ? (
                 <button
                   onClick={handleGradeQuiz}
                   disabled={Object.keys(activeQuizAnswers).length !== currentLesson.quiz.length}
-                  className="px-6 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs tracking-wide transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md shadow-indigo-600/20"
+                  className="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs transition disabled:opacity-40 shadow-sm"
                 >
                   Verify Answers & Complete Lesson
                 </button>
@@ -248,7 +244,7 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
                 <div className="flex items-center gap-3">
                   <button
                     onClick={resetQuiz}
-                    className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition"
+                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition"
                   >
                     Retry Quiz
                   </button>
@@ -260,7 +256,7 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
                         resetQuiz();
                       }
                     }}
-                    className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition"
+                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
                   >
                     <span>Next Lesson</span>
                     <ChevronRight size={14} />
@@ -269,7 +265,7 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
               )}
 
               {isCompleted && (
-                <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
+                <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-bold">
                   <Award size={16} /> Module Mastered
                 </div>
               )}
