@@ -53,7 +53,17 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     : 0;
   const riskRewardRatio = avgLoss > 0 ? (avgWin / avgLoss).toFixed(2) : '—';
 
-  const disciplinedBuys = portfolio.tradeHistory.filter(t => t.side === 'BUY').length;
+  const buyTrades = portfolio.tradeHistory.filter(t => t.side === 'BUY');
+  const buysWithSL = buyTrades.filter(t => t.hasStopLoss).length;
+  const slAdherence = buyTrades.length > 0 ? Math.round((buysWithSL / buyTrades.length) * 100) : 100;
+
+  // Overtrading index: rapid trades within 5 mins
+  const recentTen = portfolio.tradeHistory.slice(0, 10);
+  let rapidPairs = 0;
+  for (let i = 0; i < recentTen.length - 1; i++) {
+    if ((recentTen[i].timestamp - recentTen[i + 1].timestamp) < 60000) rapidPairs++;
+  }
+  const overtradingLabel = rapidPairs >= 4 ? 'High Churn' : rapidPairs >= 2 ? 'Moderate' : 'Disciplined';
 
   const handleSquareOff = (symbol: string) => {
     const pos = livePortfolio.positions[symbol];
@@ -213,7 +223,25 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           Risk & Discipline Scorecard
         </h3>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Stop-Loss Adherence */}
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 space-y-2">
+            <div className="flex justify-between font-semibold text-slate-700 dark:text-slate-300 text-xs">
+              <span>Stop-Loss Adherence</span>
+              <span className="font-mono font-bold text-sky-600 dark:text-sky-400">{slAdherence}%</span>
+            </div>
+            <div className="text-[10px] text-slate-500">
+              {buyTrades.length > 0 ? `${buysWithSL} of ${buyTrades.length} buys protected` : 'No buy orders yet'}
+            </div>
+            <div className="w-full bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full ${slAdherence >= 80 ? 'bg-emerald-500' : slAdherence >= 50 ? 'bg-amber-500' : 'bg-rose-500'}`}
+                style={{ width: `${slAdherence}%` }}
+              />
+            </div>
+            <p className="text-[10px] text-slate-500 leading-relaxed">Always attach a stop-loss to cap downside risk.</p>
+          </div>
+
           {/* Cash Cushion */}
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 space-y-2">
             <div className="flex justify-between font-semibold text-slate-700 dark:text-slate-300 text-xs">
@@ -256,17 +284,21 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             <p className="text-[10px] text-slate-500 leading-relaxed">Professional standard: &lt;20% per stock.</p>
           </div>
 
-          {/* Avg Trade Size */}
+          {/* Overtrading Index */}
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800 space-y-2">
             <div className="flex justify-between font-semibold text-slate-700 dark:text-slate-300 text-xs">
-              <span>Trades Executed</span>
-              <span className="font-mono">{portfolio.tradeHistory.length}</span>
+              <span>Overtrading Index</span>
+              <span className={`font-mono font-bold ${
+                overtradingLabel === 'Disciplined' ? 'text-emerald-600 dark:text-emerald-400'
+                : overtradingLabel === 'Moderate' ? 'text-amber-600 dark:text-amber-400'
+                : 'text-rose-600 dark:text-rose-400'
+              }`}>{overtradingLabel}</span>
             </div>
-            <div className="text-[10px] text-slate-500">Total orders filled</div>
+            <div className="text-[10px] text-slate-500">{portfolio.tradeHistory.length} total orders filled</div>
             <div className="flex gap-3 pt-1">
               <div className="flex items-center gap-1 text-[11px]">
                 <ArrowUpRight size={12} className="text-emerald-500" />
-                <span className="text-slate-600 dark:text-slate-400">{portfolio.tradeHistory.filter(t => t.side === 'BUY').length} Buys</span>
+                <span className="text-slate-600 dark:text-slate-400">{buyTrades.length} Buys</span>
               </div>
               <div className="flex items-center gap-1 text-[11px]">
                 <ArrowDownRight size={12} className="text-rose-500" />
@@ -274,7 +306,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               </div>
             </div>
             <div className="text-[10px] text-slate-500">
-              {disciplinedBuys > 0 ? `Avg buy trade: ₹${(totalInvested / (disciplinedBuys || 1)).toFixed(0)}` : 'No trades yet'}
+              {buyTrades.length > 0 ? `Avg buy value: ₹${(totalInvested / buyTrades.length).toFixed(0)}` : 'Patience beats frequency'}
             </div>
           </div>
         </div>

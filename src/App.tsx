@@ -15,7 +15,8 @@ import {
   CheckCircle2,
   Play,
   RotateCcw,
-  X
+  X,
+  Star
 } from 'lucide-react';
 
 import { StockQuote, Portfolio, MarketRegime, TutorAdvice, OrderSide, OrderType, UserProfile } from './types/market';
@@ -69,6 +70,37 @@ function useFreshRef<T>(value: T) {
   return ref;
 }
 
+function MiniSparkline({ candles, isPositive }: { candles: { close: number }[]; isPositive: boolean }) {
+  const recent = candles.slice(-15);
+  if (recent.length < 2) return null;
+  const prices = recent.map(c => c.close);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const range = max - min || 1;
+  const w = 44;
+  const h = 18;
+  const points = prices
+    .map((p, i) => {
+      const x = (i / (prices.length - 1)) * w;
+      const y = h - ((p - min) / range) * (h - 4) - 2;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="overflow-visible flex-shrink-0">
+      <polyline
+        fill="none"
+        stroke={isPositive ? '#10b981' : '#f43f5e'}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+    </svg>
+  );
+}
+
 export default function App() {
   // ── Theme ──────────────────────────────────────────────────────────────────
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -102,6 +134,12 @@ export default function App() {
   const [stocks, setStocks] = useState<StockQuote[]>(INITIAL_STOCKS);
   const [selectedStockSymbol, setSelectedStockSymbol] = useState<string>('RELIANCE');
   const [watchlistSearch, setWatchlistSearch] = useState('');
+  const [pinnedSymbols, setPinnedSymbols] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('tradecraft_pinned_stocks');
+      return saved ? JSON.parse(saved) : ['RELIANCE'];
+    } catch { return ['RELIANCE']; }
+  });
   const [regime, setRegime] = useState<MarketRegime>('BULL');
   const [isPlaying, setIsPlaying] = useState(false);
   const [simulationSpeedMs, setSimulationSpeedMs] = useState(1200);
@@ -144,10 +182,25 @@ export default function App() {
   const activeHolding = portfolio.positions[selectedStockSymbol]?.quantity || 0;
   const activePosition = portfolio.positions[selectedStockSymbol];
   const currentEquity = TradingEngine.getPortfolioEquity(portfolio);
-  const filteredStocks = stocks.filter(s =>
-    s.symbol.toLowerCase().includes(watchlistSearch.toLowerCase()) ||
-    s.name.toLowerCase().includes(watchlistSearch.toLowerCase())
-  );
+  const filteredStocks = stocks
+    .filter(s =>
+      s.symbol.toLowerCase().includes(watchlistSearch.toLowerCase()) ||
+      s.name.toLowerCase().includes(watchlistSearch.toLowerCase())
+    )
+    .sort((a, b) => {
+      const aPin = pinnedSymbols.includes(a.symbol) ? 1 : 0;
+      const bPin = pinnedSymbols.includes(b.symbol) ? 1 : 0;
+      return bPin - aPin;
+    });
+
+  const togglePinSymbol = (symbol: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setPinnedSymbols(prev => {
+      const next = prev.includes(symbol) ? prev.filter(s => s !== symbol) : [...prev, symbol];
+      localStorage.setItem('tradecraft_pinned_stocks', JSON.stringify(next));
+      return next;
+    });
+  };
 
   // ── Persist ────────────────────────────────────────────────────────────────
   useEffect(() => { localStorage.setItem('tradecraft_portfolio', JSON.stringify(portfolio)); }, [portfolio]);
@@ -458,7 +511,7 @@ export default function App() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               {/* Watchlist */}
-              <div className="lg:col-span-3 bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+              <div className="order-3 lg:order-1 lg:col-span-3 bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800/80">
                   <span className="font-extrabold text-xs uppercase tracking-wider text-slate-800 dark:text-slate-200">Watchlist</span>
                   <span className="text-[10px] text-slate-400 font-mono">NSE EQ</span>
@@ -478,37 +531,50 @@ export default function App() {
                     const isSelected = stock.symbol === selectedStockSymbol;
                     const isPositive = stock.change >= 0;
                     const hasPosition = !!portfolio.positions[stock.symbol];
+                    const isPinned = pinnedSymbols.includes(stock.symbol);
                     return (
-                      <button
+                      <div
                         key={stock.symbol}
                         onClick={() => setSelectedStockSymbol(stock.symbol)}
-                        className={`w-full p-2.5 rounded-xl border text-left transition flex items-center justify-between ${
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') setSelectedStockSymbol(stock.symbol); }}
+                        className={`w-full p-2.5 rounded-xl border text-left transition flex items-center justify-between gap-2 cursor-pointer ${
                           isSelected
                             ? 'bg-sky-50/70 dark:bg-sky-950/40 border-sky-400 shadow-sm'
                             : 'bg-white dark:bg-[#0f141e] border-transparent hover:bg-slate-50 dark:hover:bg-slate-900/60'
                         }`}
                       >
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-extrabold text-xs text-slate-900 dark:text-slate-100">{stock.symbol}</span>
-                            {hasPosition && <span className="w-1.5 h-1.5 rounded-full bg-sky-500" title="You hold this" />}
+                            <button
+                              type="button"
+                              onClick={e => togglePinSymbol(stock.symbol, e)}
+                              className={`p-0.5 rounded transition ${isPinned ? 'text-amber-400' : 'text-slate-300 dark:text-slate-700 hover:text-amber-400'}`}
+                              title={isPinned ? 'Unpin stock' : 'Pin to top'}
+                            >
+                              <Star size={11} className={isPinned ? 'fill-amber-400' : ''} />
+                            </button>
+                            <span className="font-extrabold text-xs text-slate-900 dark:text-slate-100 truncate">{stock.symbol}</span>
+                            {hasPosition && <span className="w-1.5 h-1.5 rounded-full bg-sky-500 flex-shrink-0" title="You hold this" />}
                           </div>
-                          <div className="text-[10px] text-slate-400 truncate max-w-[110px]">{stock.name}</div>
+                          <div className="text-[10px] text-slate-400 truncate pl-4">{stock.name}</div>
                         </div>
-                        <div className="text-right font-mono">
+                        <MiniSparkline candles={stock.candles} isPositive={isPositive} />
+                        <div className="text-right font-mono flex-shrink-0">
                           <div className="font-bold text-xs text-slate-800 dark:text-slate-200">₹{stock.currentPrice.toFixed(2)}</div>
                           <div className={`text-[10px] font-semibold ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                             {isPositive ? '+' : ''}{stock.changePercent.toFixed(2)}%
                           </div>
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
               </div>
 
               {/* Chart */}
-              <div className="lg:col-span-6 space-y-4">
+              <div className="order-1 lg:order-2 lg:col-span-6 space-y-4">
                 <CandlestickChart
                   stock={activeStock}
                   entryPrice={activePosition?.averageBuyPrice}
@@ -527,7 +593,7 @@ export default function App() {
               </div>
 
               {/* Order Ticket */}
-              <div className="lg:col-span-3 space-y-4">
+              <div className="order-2 lg:order-3 lg:col-span-3 space-y-4">
                 <OrderTicket
                   stock={activeStock}
                   availableCash={portfolio.cash}

@@ -9,7 +9,9 @@ import {
   Clock, 
   ChevronRight, 
   Sparkles,
-  Lightbulb
+  Lightbulb,
+  Lock,
+  Trophy
 } from 'lucide-react';
 
 interface LearningModuleProps {
@@ -74,21 +76,26 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
           />
         </div>
 
-        {/* Lesson List */}
+        {/* Lesson List (Sequential Unlock) */}
         <div className="space-y-1.5 pt-1">
-          {LESSONS.map((lesson) => {
+          {LESSONS.map((lesson, idx) => {
             const isDone = completedLessonIds.includes(lesson.id);
+            const isUnlocked = idx === 0 || isDone || completedLessonIds.includes(LESSONS[idx - 1].id);
             const isSelected = lesson.id === currentLesson.id;
 
             return (
               <button
                 key={lesson.id}
+                disabled={!isUnlocked}
                 onClick={() => {
+                  if (!isUnlocked) return;
                   setSelectedLessonId(lesson.id);
                   resetQuiz();
                 }}
                 className={`w-full text-left p-3 rounded-xl border transition flex items-start gap-3 ${
-                  isSelected
+                  !isUnlocked
+                    ? 'bg-slate-50/70 dark:bg-slate-900/20 border-slate-200/50 dark:border-slate-800/50 text-slate-400 dark:text-slate-600 cursor-not-allowed opacity-70'
+                    : isSelected
                     ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-400 text-slate-900 dark:text-white shadow-sm'
                     : 'bg-white dark:bg-slate-900/40 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                 }`}
@@ -96,6 +103,8 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
                 <div className="mt-0.5">
                   {isDone ? (
                     <CheckCircle2 size={16} className="text-emerald-500" />
+                  ) : !isUnlocked ? (
+                    <Lock size={15} className="text-slate-400 dark:text-slate-600" />
                   ) : (
                     <div className="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600 flex items-center justify-center text-[10px] text-slate-500 font-mono">
                       {lesson.moduleIndex}
@@ -113,6 +122,17 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
             );
           })}
         </div>
+
+        {/* All Modules Mastered Badge */}
+        {completedLessonIds.length === LESSONS.length && (
+          <div className="p-3.5 rounded-xl bg-gradient-to-r from-amber-50 to-emerald-50 dark:from-amber-950/30 dark:to-emerald-950/30 border border-amber-200 dark:border-amber-800/60 flex items-center gap-3">
+            <Trophy size={20} className="text-amber-500 flex-shrink-0" />
+            <div>
+              <div className="font-extrabold text-xs text-slate-900 dark:text-slate-100">Academy Graduate!</div>
+              <div className="text-[11px] text-slate-600 dark:text-slate-400">All {LESSONS.length} modules mastered.</div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Main Content Pane (8 cols) */}
@@ -248,19 +268,27 @@ export const LearningModule: React.FC<LearningModuleProps> = ({
                   >
                     Retry Quiz
                   </button>
-                  <button
-                    onClick={() => {
+                  {isCompleted ? (
+                    (() => {
                       const next = LESSONS.find(l => l.moduleIndex === currentLesson.moduleIndex + 1);
-                      if (next) {
-                        setSelectedLessonId(next.id);
-                        resetQuiz();
-                      }
-                    }}
-                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
-                  >
-                    <span>Next Lesson</span>
-                    <ChevronRight size={14} />
-                  </button>
+                      return next ? (
+                        <button
+                          onClick={() => {
+                            setSelectedLessonId(next.id);
+                            resetQuiz();
+                          }}
+                          className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+                        >
+                          <span>Next Lesson</span>
+                          <ChevronRight size={14} />
+                        </button>
+                      ) : null;
+                    })()
+                  ) : (
+                    <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      Answer all questions correctly to unlock the next module.
+                    </span>
+                  )}
                 </div>
               )}
 

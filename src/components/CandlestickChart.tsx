@@ -237,9 +237,17 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
           </div>
         )}
 
-        <div className="flex items-center gap-2 font-mono text-[11px] text-slate-500">
-          <span>Vol:</span>
-          <span className="text-slate-700 dark:text-slate-300 font-semibold">{(stock.volume / 1000).toFixed(0)}K</span>
+        <div className="flex items-center gap-3 font-mono text-[11px] text-slate-500">
+          <div className="hidden sm:block">
+            <span className="text-slate-400">Day H/L:</span>{' '}
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">₹{stock.dayHigh.toFixed(1)}</span>
+            <span className="text-slate-400 mx-0.5">/</span>
+            <span className="text-rose-600 dark:text-rose-400 font-semibold">₹{stock.dayLow.toFixed(1)}</span>
+          </div>
+          <div>
+            <span>Vol: </span>
+            <span className="text-slate-700 dark:text-slate-300 font-semibold">{(stock.volume / 1000).toFixed(0)}K</span>
+          </div>
         </div>
       </div>
 

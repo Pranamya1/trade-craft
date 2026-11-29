@@ -31,12 +31,12 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
   const [stopLoss, setStopLoss] = useState<number>(Math.round(stock.currentPrice * 0.95 * 10) / 10);
   const [takeProfit, setTakeProfit] = useState<number>(Math.round(stock.currentPrice * 1.10 * 10) / 10);
   const [enableBracket, setEnableBracket] = useState<boolean>(true);
-  // Reset prices when stock changes
+  // Reset prices only when switching stocks (not on every price tick)
   React.useEffect(() => {
     setLimitPrice(Math.round(stock.currentPrice * 100) / 100);
     setStopLoss(Math.round(stock.currentPrice * 0.95 * 100) / 100);
     setTakeProfit(Math.round(stock.currentPrice * 1.10 * 100) / 100);
-  }, [stock.symbol, stock.currentPrice]);
+  }, [stock.symbol]);
 
   const execPrice = orderType === 'MARKET' ? stock.currentPrice : limitPrice;
   const grossTotal = quantity * execPrice;
@@ -44,6 +44,12 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
   const totalRequired = grossTotal + estimatedFees;
 
   const canAfford = side === 'BUY' ? availableCash >= totalRequired : holdingQuantity >= quantity;
+  const maxBuyQty = Math.max(0, Math.floor((availableCash - 20) / (execPrice * 1.001)));
+
+  // Risk-to-Reward Ratio calculation
+  const riskPerShare = Math.max(0.01, execPrice - stopLoss);
+  const rewardPerShare = Math.max(0, takeProfit - execPrice);
+  const rrrValue = riskPerShare > 0 ? rewardPerShare / riskPerShare : 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,12 +155,19 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
               <button
                 key={qty}
                 type="button"
-                onClick={() => setQuantity(qty)}
-                className="px-2.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-mono text-[11px]"
+                onClick={() => setQuantity(q => q + qty)}
+                className="px-2 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-mono text-[11px] font-semibold transition"
               >
                 +{qty}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setQuantity(side === 'BUY' ? Math.max(1, maxBuyQty) : Math.max(1, holdingQuantity))}
+              className="px-2 py-2 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 text-sky-700 dark:text-sky-300 rounded-xl font-mono text-[11px] font-bold transition"
+            >
+              Max
+            </button>
           </div>
         </div>
 
@@ -191,8 +204,14 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
                   <span>Risk Bracket (SL / Target)</span>
                 </span>
               </label>
-              <span className="text-[10px] text-sky-600 dark:text-sky-400 font-semibold bg-sky-50 dark:bg-sky-950/60 px-1.5 py-0.5 rounded">
-                Recommended
+              <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                rrrValue >= 2
+                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
+                  : rrrValue >= 1
+                  ? 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-900'
+                  : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800'
+              }`}>
+                1 : {rrrValue.toFixed(1)} RRR
               </span>
             </div>
 
@@ -244,6 +263,10 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
             <span className={side === 'BUY' ? 'text-sky-600 dark:text-sky-400' : 'text-emerald-600 dark:text-emerald-400'}>
               ₹{(side === 'BUY' ? totalRequired : grossTotal - estimatedFees).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
             </span>
+          </div>
+          <div className="flex justify-between text-slate-400 text-[10px] pt-0.5">
+            <span>Available Cash:</span>
+            <span>₹{availableCash.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
           </div>
         </div>
 

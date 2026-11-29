@@ -120,7 +120,8 @@ export class TradingEngine {
       price: order.price,
       timestamp: Date.now(),
       orderType: order.orderType,
-      fees
+      fees,
+      hasStopLoss: order.stopLoss !== undefined && order.stopLoss > 0
     };
 
     const newPositions = {

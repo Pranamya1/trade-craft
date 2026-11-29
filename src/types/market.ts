@@ -86,6 +86,7 @@ export interface TradeHistoryItem {
   orderType: OrderType;
   fees: number;
   realizedPnL?: number;
+  hasStopLoss?: boolean;
   notes?: string;
   scenarioId?: string;
 }
