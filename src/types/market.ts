@@ -1,3 +1,16 @@
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  experienceLevel: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+  primaryGoal: 'LEARN_BASICS' | 'TEST_STRATEGIES' | 'RISK_MANAGEMENT' | 'CURB_EMOTIONS';
+  riskTolerance: 'CONSERVATIVE' | 'MODERATE' | 'AGGRESSIVE';
+  startingBalance: number;
+  avatarSeed?: string;
+  createdAt: number;
+  hasCompletedOnboarding: boolean;
+}
+
 export type OrderType = 'MARKET' | 'LIMIT';
 export type OrderSide = 'BUY' | 'SELL';
 export type OrderStatus = 'PENDING' | 'EXECUTED' | 'CANCELLED' | 'REJECTED';

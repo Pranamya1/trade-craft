@@ -17,7 +17,7 @@ import {
   Play
 } from 'lucide-react';
 
-import { StockQuote, Portfolio, MarketRegime, TutorAdvice, OrderSide, OrderType } from './types/market';
+import { StockQuote, Portfolio, MarketRegime, TutorAdvice, OrderSide, OrderType, UserProfile } from './types/market';
 import { INITIAL_STOCKS } from './data/initialStocks';
 import { MARKET_SCENARIOS } from './data/scenarios';
 import { LESSONS } from './data/lessons';
@@ -32,10 +32,20 @@ import { LearningModule } from './components/LearningModule';
 import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { TutorDrawer } from './components/TutorDrawer';
 import { LandingPage } from './components/LandingPage';
+import { AuthModal } from './components/AuthModal';
+import { OnboardingModal } from './components/OnboardingModal';
 
 export default function App() {
   // Navigation tabs - defaulting to 'HOME' (Landing Page)
   const [activeTab, setActiveTab] = useState<'HOME' | 'TRADE' | 'LEARN' | 'SCENARIOS' | 'ANALYTICS'>('HOME');
+
+  // User Profile & Authentication State
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
+    const saved = localStorage.getItem('tradecraft_current_user');
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
 
   // Simulation & Market State
   const [stocks, setStocks] = useState<StockQuote[]>(INITIAL_STOCKS);
@@ -85,6 +95,35 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('tradecraft_completed_lessons', JSON.stringify(completedLessonIds));
   }, [completedLessonIds]);
+
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem('tradecraft_current_user', JSON.stringify(currentUser));
+    } else {
+      localStorage.removeItem('tradecraft_current_user');
+    }
+  }, [currentUser]);
+
+  const handleAuthSuccess = (user: UserProfile, needsOnboarding: boolean) => {
+    setCurrentUser(user);
+    setIsAuthModalOpen(false);
+    if (needsOnboarding || !user.hasCompletedOnboarding) {
+      setIsOnboardingOpen(true);
+    } else {
+      setActiveTab('TRADE');
+    }
+  };
+
+  const handleOnboardingComplete = (updatedUser: UserProfile) => {
+    setCurrentUser(updatedUser);
+    setIsOnboardingOpen(false);
+    setActiveTab('TRADE');
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setActiveTab('HOME');
+  };
 
   // Simulation Tick Loop
   const timerRef = useRef<any>(null);
@@ -221,11 +260,33 @@ export default function App() {
 
   if (activeTab === 'HOME') {
     return (
-      <LandingPage
-        onStartTrading={() => setActiveTab('TRADE')}
-        onExploreCurriculum={() => setActiveTab('LEARN')}
-        onExploreScenarios={() => setActiveTab('SCENARIOS')}
-      />
+      <>
+        <LandingPage
+          onStartTrading={() => {
+            if (!currentUser) {
+              setIsAuthModalOpen(true);
+            } else {
+              setActiveTab('TRADE');
+            }
+          }}
+          onExploreCurriculum={() => setActiveTab('LEARN')}
+          onExploreScenarios={() => setActiveTab('SCENARIOS')}
+          onOpenAuth={() => setIsAuthModalOpen(true)}
+          currentUser={currentUser}
+        />
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+          onSuccess={handleAuthSuccess}
+        />
+        {currentUser && (
+          <OnboardingModal
+            isOpen={isOnboardingOpen}
+            user={currentUser}
+            onComplete={handleOnboardingComplete}
+          />
+        )}
+      </>
     );
   }
 
@@ -314,7 +375,7 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Right Header Status: Equity & AI Tutor Button */}
+          {/* Right Header Status: Equity, User Profile & AI Tutor Button */}
           <div className="flex items-center gap-3">
             <div className="text-right hidden sm:block">
               <span className="text-[10px] text-slate-400 block font-mono">Sim Balance</span>
@@ -335,6 +396,32 @@ export default function App() {
                 </span>
               )}
             </button>
+
+            {/* User Profile Pill & Logout */}
+            {currentUser ? (
+              <div className="flex items-center gap-2 pl-2 border-l border-slate-800">
+                <div 
+                  className="w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-500/50 flex items-center justify-center text-xs font-bold text-indigo-300"
+                  title={`${currentUser.name} (${currentUser.experienceLevel})`}
+                >
+                  {currentUser.name.charAt(0).toUpperCase()}
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="text-[11px] text-slate-400 hover:text-rose-400 transition"
+                  title="Sign out"
+                >
+                  Exit
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setIsAuthModalOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+              >
+                Sign In
+              </button>
+            )}
           </div>
         </div>
       </header>

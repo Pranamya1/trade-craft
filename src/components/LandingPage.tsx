@@ -16,19 +16,25 @@ import {
   RotateCcw,
   Target,
   AlertTriangle,
-  ChevronRight
+  ChevronRight,
+  UserCheck
 } from 'lucide-react';
+import { UserProfile } from '../types/market';
 
 interface LandingPageProps {
   onStartTrading: () => void;
   onExploreCurriculum: () => void;
   onExploreScenarios: () => void;
+  onOpenAuth: () => void;
+  currentUser?: UserProfile | null;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onStartTrading,
   onExploreCurriculum,
-  onExploreScenarios
+  onExploreScenarios,
+  onOpenAuth,
+  currentUser
 }) => {
   // Mini interactive demo state directly inside hero!
   const [demoPrice, setDemoPrice] = useState<number>(2840.50);
@@ -119,12 +125,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </nav>
 
           <div className="flex items-center gap-3">
+            {currentUser ? (
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-full bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-xs font-bold text-indigo-300">
+                  {currentUser.name.charAt(0).toUpperCase()}
+                </div>
+                <button
+                  onClick={onStartTrading}
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition"
+                >
+                  <span>Go to Desk</span>
+                  <ArrowRight size={13} />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={onOpenAuth}
+                className="px-3.5 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-900 text-xs sm:text-sm font-semibold transition"
+              >
+                Sign In
+              </button>
+            )}
+
             <button
-              onClick={onStartTrading}
+              onClick={currentUser ? onStartTrading : onOpenAuth}
               className="relative group px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm tracking-wide transition shadow-lg shadow-indigo-600/30 flex items-center gap-1.5 overflow-hidden"
             >
               <span className="relative z-10 flex items-center gap-1.5">
-                <span>Launch Desk</span>
+                <span>{currentUser ? 'Trading Desk' : 'Get Started Free'}</span>
                 <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform" />
               </span>
               <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
