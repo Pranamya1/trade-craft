@@ -246,4 +246,118 @@ export class TradingEngine {
     );
     return Math.round((portfolio.cash + positionsValue) * 100) / 100;
   }
+
+  /**
+   * Places a LIMIT order into the pending queue (no immediate fill unless market matches).
+   */
+  static placeLimitOrder(
+    portfolio: Portfolio,
+    order: {
+      symbol: string;
+      side: 'BUY' | 'SELL';
+      quantity: number;
+      limitPrice: number;
+      stopLoss?: number;
+      takeProfit?: number;
+    }
+  ): { updatedPortfolio: Portfolio; pendingOrder: Order } {
+    const fees = this.calculateFees(order.quantity * order.limitPrice);
+    const pendingOrder: Order = {
+      id: 'ORD-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      symbol: order.symbol,
+      side: order.side,
+      type: 'LIMIT',
+      quantity: order.quantity,
+      limitPrice: order.limitPrice,
+      stopLoss: order.stopLoss,
+      takeProfit: order.takeProfit,
+      status: 'PENDING',
+      createdAt: Date.now(),
+      fees,
+    };
+
+    return {
+      pendingOrder,
+      updatedPortfolio: {
+        ...portfolio,
+        pendingOrders: [pendingOrder, ...(portfolio.pendingOrders ?? [])],
+      },
+    };
+  }
+
+  /**
+   * Cancels a pending LIMIT order.
+   */
+  static cancelPendingOrder(portfolio: Portfolio, orderId: string): Portfolio {
+    return {
+      ...portfolio,
+      pendingOrders: (portfolio.pendingOrders ?? []).filter(o => o.id !== orderId),
+    };
+  }
+
+  /**
+   * Checks pending LIMIT orders against updated market prices and fills eligible ones.
+   */
+  static processPendingOrders(
+    portfolio: Portfolio,
+    quotes: Record<string, StockQuote>
+  ): { updatedPortfolio: Portfolio; filledTrades: TradeHistoryItem[] } {
+    const pending = portfolio.pendingOrders ?? [];
+    if (pending.length === 0) return { updatedPortfolio: portfolio, filledTrades: [] };
+
+    let nextPortfolio = portfolio;
+    const remaining: Order[] = [];
+    const filledTrades: TradeHistoryItem[] = [];
+
+    for (const order of pending) {
+      const quote = quotes[order.symbol];
+      const limitPrice = order.limitPrice ?? 0;
+      if (!quote || limitPrice <= 0) {
+        remaining.push(order);
+        continue;
+      }
+
+      const canFillBuy = order.side === 'BUY' && quote.currentPrice <= limitPrice;
+      const canFillSell = order.side === 'SELL' && quote.currentPrice >= limitPrice;
+
+      if (canFillBuy) {
+        const check = this.validateBuy(nextPortfolio, order.symbol, order.quantity, limitPrice);
+        if (check.valid) {
+          const { updatedPortfolio, trade } = this.executeBuy(nextPortfolio, {
+            symbol: order.symbol,
+            quantity: order.quantity,
+            price: limitPrice,
+            orderType: 'LIMIT',
+            stopLoss: order.stopLoss,
+            takeProfit: order.takeProfit,
+          });
+          nextPortfolio = updatedPortfolio;
+          filledTrades.push(trade);
+        }
+        // If insufficient cash at fill time, drop/reject it cleanly
+      } else if (canFillSell) {
+        const check = this.validateSell(nextPortfolio, order.symbol, order.quantity);
+        if (check.valid) {
+          const { updatedPortfolio, trade } = this.executeSell(nextPortfolio, {
+            symbol: order.symbol,
+            quantity: order.quantity,
+            price: limitPrice,
+            orderType: 'LIMIT',
+          });
+          nextPortfolio = updatedPortfolio;
+          filledTrades.push(trade);
+        }
+      } else {
+        remaining.push(order);
+      }
+    }
+
+    return {
+      updatedPortfolio: {
+        ...nextPortfolio,
+        pendingOrders: remaining,
+      },
+      filledTrades,
+    };
+  }
 }

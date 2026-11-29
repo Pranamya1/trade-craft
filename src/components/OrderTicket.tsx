@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { StockQuote, OrderType, OrderSide } from '../types/market';
 import { TradingEngine } from '../engine/TradingEngine';
-import { ArrowUpRight, ArrowDownRight, ShieldCheck, Info } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, ShieldCheck } from 'lucide-react';
+import { InfoTooltip } from './InfoTooltip';
 
 interface OrderTicketProps {
   stock: StockQuote;
@@ -72,10 +73,16 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3">
         <div>
           <span className="font-extrabold text-sm text-slate-900 dark:text-slate-100 tracking-tight">Order Ticket</span>
-          <div className="text-[11px] text-slate-500 font-mono">NSE EQ • Product: Delivery (CNC)</div>
+          <div className="text-[11px] text-slate-500 font-mono">
+            NSE EQ • CNC
+            <InfoTooltip text="Cash and Carry (CNC): You buy shares with full cash and can hold them across days without leverage." />
+          </div>
         </div>
         <div className="text-right font-mono">
-          <span className="text-[10px] text-slate-400 block">LTP</span>
+          <span className="text-[10px] text-slate-400 block">
+            LTP
+            <InfoTooltip text="Last Traded Price: The most recent price at which a buyer and seller agreed." />
+          </span>
           <span className="font-extrabold text-slate-900 dark:text-slate-100 text-sm">₹{stock.currentPrice.toFixed(2)}</span>
         </div>
       </div>
@@ -255,7 +262,10 @@ export const OrderTicket: React.FC<OrderTicketProps> = ({
             <span>₹{grossTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</span>
           </div>
           <div className="flex justify-between text-slate-500">
-            <span>Simulated STT & Fees:</span>
+            <span>
+              Simulated STT & Fees:
+              <InfoTooltip text="Securities Transaction Tax (0.025%) + brokerage/exchange fees (0.05%), min ₹15 per order." />
+            </span>
             <span>₹{estimatedFees.toFixed(2)}</span>
           </div>
           <div className="flex justify-between text-slate-900 dark:text-slate-100 font-bold border-t border-slate-200 dark:border-slate-800 pt-1">

@@ -1,7 +1,5 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import {
-  TrendingUp,
-  TrendingDown,
   BookOpen,
   Activity,
   Compass,
@@ -16,26 +14,35 @@ import {
   Play,
   RotateCcw,
   X,
-  Star
+  Star,
+  Clock
 } from 'lucide-react';
 
 import { StockQuote, Portfolio, MarketRegime, TutorAdvice, OrderSide, OrderType, UserProfile } from './types/market';
 import { INITIAL_STOCKS } from './data/initialStocks';
 import { MARKET_SCENARIOS } from './data/scenarios';
-import { LESSONS } from './data/lessons';
 import { TradingEngine } from './engine/TradingEngine';
 import { MarketSimulationEngine } from './engine/MarketSimulationEngine';
 import { AITutorEngine } from './engine/AITutorEngine';
+import { StorageService, STORAGE_KEYS, DEFAULT_PORTFOLIO, safeReadJSON, safeWriteJSON } from './utils/storage';
 
-import { CandlestickChart } from './components/CandlestickChart';
 import { SimulationControls } from './components/SimulationControls';
 import { OrderTicket } from './components/OrderTicket';
-import { LearningModule } from './components/LearningModule';
-import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { TutorDrawer } from './components/TutorDrawer';
 import { LandingPage } from './components/LandingPage';
 import { AuthModal } from './components/AuthModal';
 import { OnboardingModal } from './components/OnboardingModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+
+const CandlestickChart = lazy(() =>
+  import('./components/CandlestickChart').then(m => ({ default: m.CandlestickChart }))
+);
+const LearningModule = lazy(() =>
+  import('./components/LearningModule').then(m => ({ default: m.LearningModule }))
+);
+const AnalyticsDashboard = lazy(() =>
+  import('./components/AnalyticsDashboard').then(m => ({ default: m.AnalyticsDashboard }))
+);
 
 // ─── Toast Notification System ───────────────────────────────────────────────
 interface ToastMsg {
@@ -123,10 +130,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'HOME' | 'TRADE' | 'LEARN' | 'SCENARIOS' | 'ANALYTICS'>('HOME');
 
   // ── Auth ───────────────────────────────────────────────────────────────────
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
-    const saved = localStorage.getItem('tradecraft_current_user');
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => StorageService.loadUser());
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
 
@@ -134,29 +138,18 @@ export default function App() {
   const [stocks, setStocks] = useState<StockQuote[]>(INITIAL_STOCKS);
   const [selectedStockSymbol, setSelectedStockSymbol] = useState<string>('RELIANCE');
   const [watchlistSearch, setWatchlistSearch] = useState('');
-  const [pinnedSymbols, setPinnedSymbols] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem('tradecraft_pinned_stocks');
-      return saved ? JSON.parse(saved) : ['RELIANCE'];
-    } catch { return ['RELIANCE']; }
-  });
+  const [pinnedSymbols, setPinnedSymbols] = useState<string[]>(() => StorageService.loadPinnedStocks());
   const [regime, setRegime] = useState<MarketRegime>('BULL');
   const [isPlaying, setIsPlaying] = useState(false);
   const [simulationSpeedMs, setSimulationSpeedMs] = useState(1200);
   const [candleCount, setCandleCount] = useState(0); // counts ticks for display
+  const [showGuideBanner, setShowGuideBanner] = useState<boolean>(() => !safeReadJSON<boolean>(STORAGE_KEYS.GUIDE_DISMISSED, false));
 
   // ── Portfolio ──────────────────────────────────────────────────────────────
-  const [portfolio, setPortfolio] = useState<Portfolio>(() => {
-    const saved = localStorage.getItem('tradecraft_portfolio');
-    if (saved) { try { return JSON.parse(saved); } catch { /* ignore */ } }
-    return { cash: 100000, startingBalance: 100000, positions: {}, tradeHistory: [], realizedPnL: 0, totalFeesPaid: 0, dailySnapshots: [] };
-  });
+  const [portfolio, setPortfolio] = useState<Portfolio>(() => StorageService.loadPortfolio());
 
   // ── Learning ───────────────────────────────────────────────────────────────
-  const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem('tradecraft_completed_lessons');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() => StorageService.loadCompletedLessons());
 
   // ── AI Tutor ───────────────────────────────────────────────────────────────
   const [isTutorOpen, setIsTutorOpen] = useState(false);
@@ -197,18 +190,15 @@ export default function App() {
     e.stopPropagation();
     setPinnedSymbols(prev => {
       const next = prev.includes(symbol) ? prev.filter(s => s !== symbol) : [...prev, symbol];
-      localStorage.setItem('tradecraft_pinned_stocks', JSON.stringify(next));
+      StorageService.savePinnedStocks(next);
       return next;
     });
   };
 
   // ── Persist ────────────────────────────────────────────────────────────────
-  useEffect(() => { localStorage.setItem('tradecraft_portfolio', JSON.stringify(portfolio)); }, [portfolio]);
-  useEffect(() => { localStorage.setItem('tradecraft_completed_lessons', JSON.stringify(completedLessonIds)); }, [completedLessonIds]);
-  useEffect(() => {
-    if (currentUser) localStorage.setItem('tradecraft_current_user', JSON.stringify(currentUser));
-    else localStorage.removeItem('tradecraft_current_user');
-  }, [currentUser]);
+  useEffect(() => { StorageService.savePortfolio(portfolio); }, [portfolio]);
+  useEffect(() => { StorageService.saveCompletedLessons(completedLessonIds); }, [completedLessonIds]);
+  useEffect(() => { StorageService.saveUser(currentUser); }, [currentUser]);
 
   // ── Simulation loop — uses refs to avoid stale closures ───────────────────
   const regimeRef = useFreshRef(regime);
@@ -225,6 +215,20 @@ export default function App() {
 
       setPortfolio(prevPortfolio => {
         let nextPortfolio = TradingEngine.markToMarket(prevPortfolio, stockMap);
+
+        // 0. Process pending LIMIT orders if market price reached limit
+        const limitResult = TradingEngine.processPendingOrders(nextPortfolio, stockMap);
+        nextPortfolio = limitResult.updatedPortfolio;
+        if (limitResult.filledTrades.length > 0) {
+          limitResult.filledTrades.forEach(t => {
+            setTimeout(() => {
+              showToast(
+                `⚡ Limit ${t.side} filled: ${t.quantity} ${t.symbol} @ ₹${t.price.toFixed(2)}`,
+                'success'
+              );
+            }, 0);
+          });
+        }
 
         // 1. Auto-trigger Stop-Loss or Take-Profit brackets as time advances
         for (const pos of Object.values(nextPortfolio.positions)) {
@@ -326,7 +330,7 @@ export default function App() {
     setStocks(INITIAL_STOCKS);
     setCandleCount(0);
     alertedTimeKeysRef.current.clear();
-    setPortfolio({ cash: 100000, startingBalance: 100000, positions: {}, tradeHistory: [], realizedPnL: 0, totalFeesPaid: 0, dailySnapshots: [] });
+    setPortfolio(DEFAULT_PORTFOLIO);
     showToast('Portfolio & market reset to defaults ₹1,00,000', 'info');
   }, [showToast]);
 
@@ -339,6 +343,21 @@ export default function App() {
       if (orderData.side === 'BUY') {
         const validation = TradingEngine.validateBuy(portfolio, orderData.symbol, orderData.quantity, orderData.price);
         if (!validation.valid) { showToast(validation.reason || 'Cannot place order', 'error'); return; }
+
+        // If LIMIT order is below current LTP, queue it as PENDING
+        if (orderData.type === 'LIMIT' && orderData.price < activeStock.currentPrice) {
+          const { updatedPortfolio } = TradingEngine.placeLimitOrder(portfolio, {
+            symbol: orderData.symbol,
+            side: 'BUY',
+            quantity: orderData.quantity,
+            limitPrice: orderData.price,
+            stopLoss: orderData.stopLoss,
+            takeProfit: orderData.takeProfit,
+          });
+          setPortfolio(updatedPortfolio);
+          showToast(`⏳ Limit BUY queued: ${orderData.quantity} ${orderData.symbol} @ ₹${orderData.price.toFixed(2)}`, 'info');
+          return;
+        }
 
         const { updatedPortfolio, trade } = TradingEngine.executeBuy(portfolio, {
           symbol: orderData.symbol, quantity: orderData.quantity, price: orderData.price,
@@ -356,6 +375,19 @@ export default function App() {
       } else {
         const validation = TradingEngine.validateSell(portfolio, orderData.symbol, orderData.quantity);
         if (!validation.valid) { showToast(validation.reason || 'Cannot place order', 'error'); return; }
+
+        // If LIMIT SELL is above current LTP, queue it as PENDING
+        if (orderData.type === 'LIMIT' && orderData.price > activeStock.currentPrice) {
+          const { updatedPortfolio } = TradingEngine.placeLimitOrder(portfolio, {
+            symbol: orderData.symbol,
+            side: 'SELL',
+            quantity: orderData.quantity,
+            limitPrice: orderData.price,
+          });
+          setPortfolio(updatedPortfolio);
+          showToast(`⏳ Limit SELL queued: ${orderData.quantity} ${orderData.symbol} @ ₹${orderData.price.toFixed(2)}`, 'info');
+          return;
+        }
 
         const { updatedPortfolio, trade } = TradingEngine.executeSell(portfolio, {
           symbol: orderData.symbol, quantity: orderData.quantity, price: orderData.price, orderType: orderData.type
@@ -376,6 +408,11 @@ export default function App() {
       showToast(err.message || 'Execution error', 'error');
     }
   }, [portfolio, activeStock, showToast]);
+
+  const handleCancelPendingOrder = useCallback((orderId: string) => {
+    setPortfolio(prev => TradingEngine.cancelPendingOrder(prev, orderId));
+    showToast('Pending limit order cancelled', 'info');
+  }, [showToast]);
 
   // Square-off a position from Analytics tab
   const handleSquareOff = useCallback((symbol: string, quantity: number, price: number) => {
@@ -571,6 +608,26 @@ export default function App() {
         {/* TAB: TRADING DESK */}
         {activeTab === 'TRADE' && (
           <div className="space-y-4">
+            {showGuideBanner && (
+              <div className="bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900/60 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-sky-900 dark:text-sky-200">
+                  <Sparkles size={14} className="text-sky-600 dark:text-sky-400 flex-shrink-0" />
+                  <span>
+                    <strong>Quick Start:</strong> 1. Pick a stock → 2. Set a Stop-Loss &amp; Buy → 3. Click <strong>PLAY</strong> or <strong>+5D</strong> to fast-forward and see how your decision holds up.
+                  </span>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowGuideBanner(false);
+                    safeWriteJSON(STORAGE_KEYS.GUIDE_DISMISSED, true);
+                  }}
+                  className="text-sky-600 dark:text-sky-400 hover:underline font-semibold text-[11px]"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
             <SimulationControls
               isPlaying={isPlaying}
               onTogglePlay={() => setIsPlaying(p => !p)}
@@ -650,14 +707,18 @@ export default function App() {
 
               {/* Chart */}
               <div className="order-1 lg:order-2 lg:col-span-6 space-y-4">
-                <CandlestickChart
-                  stock={activeStock}
-                  entryPrice={activePosition?.averageBuyPrice}
-                  stopLoss={activePosition?.stopLoss}
-                  takeProfit={activePosition?.takeProfit}
-                  height={440}
-                  isDark={theme === 'dark'}
-                />
+                <ErrorBoundary fallbackTitle="Chart failed to render">
+                  <Suspense fallback={<div className="h-[490px] rounded-2xl bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 animate-pulse" />}>
+                    <CandlestickChart
+                      stock={activeStock}
+                      entryPrice={activePosition?.averageBuyPrice}
+                      stopLoss={activePosition?.stopLoss}
+                      takeProfit={activePosition?.takeProfit}
+                      height={440}
+                      isDark={theme === 'dark'}
+                    />
+                  </Suspense>
+                </ErrorBoundary>
                 <div className="p-3.5 rounded-xl bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 shadow-sm">
                   <div className="flex items-center gap-2">
                     <Sparkles size={13} className="text-sky-600 dark:text-sky-400" />
@@ -706,6 +767,37 @@ export default function App() {
                     )}
                   </div>
                 )}
+
+                {/* Pending Limit Orders */}
+                {(portfolio.pendingOrders?.length ?? 0) > 0 && (
+                  <div className="bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-2.5 text-xs">
+                    <div className="font-extrabold text-slate-800 dark:text-slate-200 border-b border-slate-100 dark:border-slate-800 pb-2 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5">
+                        <Clock size={13} className="text-amber-500" />
+                        Pending Limit Orders
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400">{portfolio.pendingOrders!.length}</span>
+                    </div>
+                    <div className="space-y-2">
+                      {portfolio.pendingOrders!.map(ord => (
+                        <div key={ord.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+                          <div>
+                            <div className="font-bold text-slate-800 dark:text-slate-200">
+                              <span className={ord.side === 'BUY' ? 'text-emerald-600' : 'text-rose-600'}>{ord.side}</span> {ord.quantity} {ord.symbol}
+                            </div>
+                            <div className="text-[10px] font-mono text-slate-500">@ Limit ₹{ord.limitPrice?.toFixed(2)}</div>
+                          </div>
+                          <button
+                            onClick={() => handleCancelPendingOrder(ord.id)}
+                            className="px-2 py-1 rounded-lg text-[10px] font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -713,20 +805,28 @@ export default function App() {
 
         {/* TAB: ANALYTICS */}
         {activeTab === 'ANALYTICS' && (
-          <AnalyticsDashboard
-            portfolio={portfolio}
-            stocks={stocks}
-            onSquareOffPosition={handleSquareOff}
-          />
+          <ErrorBoundary fallbackTitle="Portfolio analytics failed to load">
+            <Suspense fallback={<div className="h-64 rounded-2xl bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 animate-pulse" />}>
+              <AnalyticsDashboard
+                portfolio={portfolio}
+                stocks={stocks}
+                onSquareOffPosition={handleSquareOff}
+              />
+            </Suspense>
+          </ErrorBoundary>
         )}
 
         {/* TAB: LEARNING ACADEMY */}
         {activeTab === 'LEARN' && (
-          <LearningModule
-            completedLessonIds={completedLessonIds}
-            onCompleteLesson={handleCompleteLesson}
-            onOpenSimulatorForConcept={symbol => { setSelectedStockSymbol(symbol); setActiveTab('TRADE'); }}
-          />
+          <ErrorBoundary fallbackTitle="Learning Academy failed to load">
+            <Suspense fallback={<div className="h-64 rounded-2xl bg-white dark:bg-[#0f141e] border border-slate-200/80 dark:border-slate-800 animate-pulse" />}>
+              <LearningModule
+                completedLessonIds={completedLessonIds}
+                onCompleteLesson={handleCompleteLesson}
+                onOpenSimulatorForConcept={symbol => { setSelectedStockSymbol(symbol); setActiveTab('TRADE'); }}
+              />
+            </Suspense>
+          </ErrorBoundary>
         )}
 
         {/* TAB: MARKET REGIMES */}

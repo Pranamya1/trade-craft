@@ -95,6 +95,7 @@ export interface Portfolio {
   cash: number;
   startingBalance: number;
   positions: Record<string, Position>;
+  pendingOrders?: Order[];
   tradeHistory: TradeHistoryItem[];
   realizedPnL: number;
   totalFeesPaid: number;
