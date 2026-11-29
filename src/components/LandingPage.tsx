@@ -78,7 +78,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   ];
 
   return (
-    <div className="min-h-screen flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-screen flex flex-col font-sans transition-colors duration-200 bg-[#f4f8fc] dark:bg-[#080b10] text-slate-900 dark:text-slate-100">
       {/* 1. Clean Top Navbar (Zerodha / Groww style) */}
       <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#0f141e]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-6 py-3.5">
         <div className="max-w-6xl mx-auto flex items-center justify-between">

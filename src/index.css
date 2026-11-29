@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     --bg-main: #f4f8fc;
@@ -13,9 +15,10 @@
     --up-green-bg: #ecfdf5;
     --down-red: #f43f5e;
     --down-red-bg: #fff1f2;
+    color-scheme: light;
   }
 
-  .dark {
+  :root.dark, .dark {
     --bg-main: #080b10;
     --bg-card: #0f141e;
     --border-subtle: #1e293b;
@@ -27,14 +30,16 @@
     --up-green-bg: #064e3b;
     --down-red: #fb7185;
     --down-red-bg: #4c0519;
+    color-scheme: dark;
   }
 
-  body {
-    background-color: var(--bg-main);
-    color: var(--text-primary);
+  html, body {
+    background-color: var(--bg-main) !important;
+    color: var(--text-primary) !important;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+    min-height: 100vh;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 }

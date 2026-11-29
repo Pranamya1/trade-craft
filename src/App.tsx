@@ -40,13 +40,16 @@ export default function App() {
     return (localStorage.getItem('tradecraft_theme') as 'light' | 'dark') || 'light';
   });
 
-  // Apply dark class to html document root
+  // Apply dark class to html document root and body
   useEffect(() => {
     const root = document.documentElement;
+    const body = document.body;
     if (theme === 'dark') {
       root.classList.add('dark');
+      body.classList.add('dark');
     } else {
       root.classList.remove('dark');
+      body.classList.remove('dark');
     }
     localStorage.setItem('tradecraft_theme', theme);
   }, [theme]);
@@ -312,7 +315,7 @@ export default function App() {
 
   // SCREENS 2 - 6: AUTHENTICATED APP SHELL
   return (
-    <div className="min-h-screen flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-screen flex flex-col font-sans transition-colors duration-200 bg-[#f4f8fc] dark:bg-[#080b10] text-slate-900 dark:text-slate-100">
       {/* Institutional Top Navbar */}
       <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#0f141e]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-6 py-3">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
