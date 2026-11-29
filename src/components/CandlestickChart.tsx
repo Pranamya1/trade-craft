@@ -34,6 +34,7 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const priceLinesRef = useRef<any[]>([]);
   const [activeLegend, setActiveLegend] = useState<Candle | null>(null);
   const [timeframe, setTimeframe] = useState<'15M' | '1H' | '1D'>('1D');
 
@@ -100,6 +101,9 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
       priceFormat: { type: 'volume' },
       priceScaleId: ''
     });
+    volumeSeries.priceScale().applyOptions({
+      scaleMargins: { top: 0.78, bottom: 0 }
+    });
     volumeSeriesRef.current = volumeSeries;
 
     // ResizeObserver keeps chart responsive on any container size change
@@ -140,7 +144,14 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
   useEffect(() => {
     if (!candleSeriesRef.current || !volumeSeriesRef.current || !stock.candles) return;
 
-    const chartData: CandlestickData[] = stock.candles.map(c => ({
+    const visibleCandles =
+      timeframe === '15M'
+        ? stock.candles.slice(-25)
+        : timeframe === '1H'
+        ? stock.candles.slice(-45)
+        : stock.candles;
+
+    const chartData: CandlestickData[] = visibleCandles.map(c => ({
       time: c.time,
       open: c.open,
       high: c.high,
@@ -148,7 +159,7 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
       close: c.close
     }));
 
-    const volumeData: HistogramData[] = stock.candles.map(c => ({
+    const volumeData: HistogramData[] = visibleCandles.map(c => ({
       time: c.time,
       value: c.volume,
       color: c.close >= c.open ? 'rgba(16, 185, 129, 0.3)' : 'rgba(244, 63, 94, 0.3)'
@@ -157,43 +168,55 @@ export const CandlestickChart: React.FC<TradingViewChartProps> = ({
     candleSeriesRef.current.setData(chartData);
     volumeSeriesRef.current.setData(volumeData);
 
+    // Clear previous price lines so they don't stack on every tick
+    priceLinesRef.current.forEach(line => {
+      try { candleSeriesRef.current?.removePriceLine(line); } catch { /* ignore */ }
+    });
+    priceLinesRef.current = [];
+
     if (entryPrice) {
-      candleSeriesRef.current.createPriceLine({
-        price: entryPrice,
-        color: '#0284c7',
-        lineWidth: 1,
-        lineStyle: 2,
-        axisLabelVisible: true,
-        title: 'POS AVG'
-      });
+      priceLinesRef.current.push(
+        candleSeriesRef.current.createPriceLine({
+          price: entryPrice,
+          color: '#0284c7',
+          lineWidth: 1,
+          lineStyle: 2,
+          axisLabelVisible: true,
+          title: 'POS AVG'
+        })
+      );
     }
 
     if (stopLoss) {
-      candleSeriesRef.current.createPriceLine({
-        price: stopLoss,
-        color: '#f43f5e',
-        lineWidth: 1,
-        lineStyle: 1,
-        axisLabelVisible: true,
-        title: 'STOP LOSS'
-      });
+      priceLinesRef.current.push(
+        candleSeriesRef.current.createPriceLine({
+          price: stopLoss,
+          color: '#f43f5e',
+          lineWidth: 1,
+          lineStyle: 1,
+          axisLabelVisible: true,
+          title: 'STOP LOSS'
+        })
+      );
     }
 
     if (takeProfit) {
-      candleSeriesRef.current.createPriceLine({
-        price: takeProfit,
-        color: '#10b981',
-        lineWidth: 1,
-        lineStyle: 1,
-        axisLabelVisible: true,
-        title: 'TARGET'
-      });
+      priceLinesRef.current.push(
+        candleSeriesRef.current.createPriceLine({
+          price: takeProfit,
+          color: '#10b981',
+          lineWidth: 1,
+          lineStyle: 1,
+          axisLabelVisible: true,
+          title: 'TARGET'
+        })
+      );
     }
 
     if (chartRef.current) {
       chartRef.current.timeScale().fitContent();
     }
-  }, [stock, entryPrice, stopLoss, takeProfit]);
+  }, [stock, entryPrice, stopLoss, takeProfit, timeframe]);
 
   const latest = stock.candles[stock.candles.length - 1];
   const display = activeLegend || latest;
