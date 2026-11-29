@@ -213,16 +213,101 @@ export default function App() {
   // ── Simulation loop — uses refs to avoid stale closures ───────────────────
   const regimeRef = useFreshRef(regime);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const alertedTimeKeysRef = useRef<Set<string>>(new Set());
 
-  const stepSimulation = useCallback(() => {
+  const processMarketStep = useCallback((steps: number) => {
     setStocks(prevStocks => {
-      const updated = MarketSimulationEngine.stepAllStocks(prevStocks, regimeRef.current);
-      const stockMap = Object.fromEntries(updated.map(s => [s.symbol, s]));
-      setPortfolio(p => TradingEngine.markToMarket(p, stockMap));
-      return updated;
+      let current = prevStocks;
+      for (let i = 0; i < steps; i++) {
+        current = MarketSimulationEngine.stepAllStocks(current, regimeRef.current);
+      }
+      const stockMap = Object.fromEntries(current.map(s => [s.symbol, s]));
+
+      setPortfolio(prevPortfolio => {
+        let nextPortfolio = TradingEngine.markToMarket(prevPortfolio, stockMap);
+
+        // 1. Auto-trigger Stop-Loss or Take-Profit brackets as time advances
+        for (const pos of Object.values(nextPortfolio.positions)) {
+          const quote = stockMap[pos.symbol];
+          if (!quote) continue;
+
+          if (pos.stopLoss && quote.currentPrice <= pos.stopLoss) {
+            const { updatedPortfolio, trade } = TradingEngine.executeSell(nextPortfolio, {
+              symbol: pos.symbol,
+              quantity: pos.quantity,
+              price: pos.stopLoss,
+              orderType: 'MARKET'
+            });
+            nextPortfolio = updatedPortfolio;
+            alertedTimeKeysRef.current.delete(`NO_SL_DROP_${pos.symbol}`);
+            alertedTimeKeysRef.current.delete(`CONC_DROP_${pos.symbol}`);
+            const slAdvice: TutorAdvice = {
+              id: 'ADVICE-' + Date.now() + '-SL',
+              title: `Stop-Loss Triggered on ${pos.symbol}`,
+              category: 'RISK_MANAGEMENT',
+              severity: 'info',
+              timestamp: Date.now(),
+              message: `As time fast-forwarded, ${pos.symbol} hit your Stop-Loss at ₹${pos.stopLoss.toFixed(2)} (realized P&L: ${(trade.realizedPnL ?? 0) >= 0 ? '+' : ''}₹${(trade.realizedPnL ?? 0).toFixed(2)}). Your bracket order automatically protected your capital from a deeper slide.`,
+              triggerContext: `Auto-exited ${pos.quantity} ${pos.symbol} @ SL ₹${pos.stopLoss.toFixed(2)}`
+            };
+            setTimeout(() => {
+              showToast(`🛡️ Stop-Loss triggered on ${pos.symbol} @ ₹${pos.stopLoss?.toFixed(2)}`, 'info');
+              setActiveAdvice(slAdvice);
+              setAdviceHistory(prev => [slAdvice, ...prev.slice(0, 29)]);
+              setIsTutorOpen(true);
+            }, 0);
+          } else if (pos.takeProfit && quote.currentPrice >= pos.takeProfit) {
+            const { updatedPortfolio, trade } = TradingEngine.executeSell(nextPortfolio, {
+              symbol: pos.symbol,
+              quantity: pos.quantity,
+              price: pos.takeProfit,
+              orderType: 'MARKET'
+            });
+            nextPortfolio = updatedPortfolio;
+            alertedTimeKeysRef.current.delete(`NO_SL_DROP_${pos.symbol}`);
+            alertedTimeKeysRef.current.delete(`CONC_DROP_${pos.symbol}`);
+            const tpAdvice: TutorAdvice = {
+              id: 'ADVICE-' + Date.now() + '-TP',
+              title: `Take-Profit Target Hit on ${pos.symbol}!`,
+              category: 'EXECUTION',
+              severity: 'success',
+              timestamp: Date.now(),
+              message: `Fast-forwarding reached your Take-Profit target of ₹${pos.takeProfit.toFixed(2)} on ${pos.symbol}, locking in +₹${(trade.realizedPnL ?? 0).toFixed(2)} automatically without emotional hesitation.`,
+              triggerContext: `Auto-exited ${pos.quantity} ${pos.symbol} @ Target ₹${pos.takeProfit.toFixed(2)}`
+            };
+            setTimeout(() => {
+              showToast(`🎯 Target hit on ${pos.symbol} (+₹${(trade.realizedPnL ?? 0).toFixed(2)})`, 'success');
+              setActiveAdvice(tpAdvice);
+              setAdviceHistory(prev => [tpAdvice, ...prev.slice(0, 29)]);
+              setIsTutorOpen(true);
+            }, 0);
+          }
+        }
+
+        // 2. Analyze open positions for unprotected or over-concentrated mistakes during fast-forward
+        const timeInsight = AITutorEngine.analyzeTimeProgression(
+          nextPortfolio,
+          stockMap,
+          alertedTimeKeysRef.current
+        );
+        if (timeInsight) {
+          alertedTimeKeysRef.current.add(timeInsight.alertKey);
+          setTimeout(() => {
+            setActiveAdvice(timeInsight.advice);
+            setAdviceHistory(prev => [timeInsight.advice, ...prev.slice(0, 29)]);
+            setIsTutorOpen(true);
+          }, 0);
+        }
+
+        return nextPortfolio;
+      });
+
+      return current;
     });
-    setCandleCount(c => c + 1);
-  }, []); // stable ref — no deps needed
+    setCandleCount(c => c + steps);
+  }, [showToast]);
+
+  const stepSimulation = useCallback(() => processMarketStep(1), [processMarketStep]);
 
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -232,25 +317,15 @@ export default function App() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [isPlaying, simulationSpeedMs, stepSimulation]);
 
-  const handleStepSimulation = useCallback(() => stepSimulation(), [stepSimulation]);
+  const handleStepSimulation = useCallback(() => processMarketStep(1), [processMarketStep]);
 
-  const handleFastForward5x = useCallback(() => {
-    setStocks(prevStocks => {
-      let current = prevStocks;
-      for (let i = 0; i < 5; i++) {
-        current = MarketSimulationEngine.stepAllStocks(current, regimeRef.current);
-      }
-      const stockMap = Object.fromEntries(current.map(s => [s.symbol, s]));
-      setPortfolio(p => TradingEngine.markToMarket(p, stockMap));
-      setCandleCount(c => c + 5);
-      return current;
-    });
-  }, []);
+  const handleFastForward5x = useCallback(() => processMarketStep(5), [processMarketStep]);
 
   const handleResetMarket = useCallback(() => {
     setIsPlaying(false);
     setStocks(INITIAL_STOCKS);
     setCandleCount(0);
+    alertedTimeKeysRef.current.clear();
     setPortfolio({ cash: 100000, startingBalance: 100000, positions: {}, tradeHistory: [], realizedPnL: 0, totalFeesPaid: 0, dailySnapshots: [] });
     showToast('Portfolio & market reset to defaults ₹1,00,000', 'info');
   }, [showToast]);

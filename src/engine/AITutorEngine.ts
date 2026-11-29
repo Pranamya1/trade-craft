@@ -141,4 +141,70 @@ export class AITutorEngine {
       };
     }
   }
+
+  /**
+   * Evaluates open positions as simulated time advances (Play / +1D / +5D).
+   * Pops out coaching when time fast-forwarding reveals the consequence of a risky decision
+   * (e.g., holding without a stop-loss during a drop, or oversized concentration drawdown).
+   */
+  static analyzeTimeProgression(
+    portfolio: Portfolio,
+    quotes: Record<string, StockQuote>,
+    alreadyAlertedKeys: Set<string>
+  ): { advice: TutorAdvice; alertKey: string } | null {
+    const totalEquity = TradingEngine.getPortfolioEquity(portfolio);
+    const positions = Object.values(portfolio.positions);
+
+    for (const pos of positions) {
+      const stock = quotes[pos.symbol];
+      if (!stock) continue;
+
+      const positionValue = pos.quantity * pos.currentPrice;
+      const allocationPct = totalEquity > 0 ? (positionValue / totalEquity) * 100 : 0;
+
+      // 1. Unprotected position suffering a >= 4% drawdown as time moved forward
+      const noStopKey = `NO_SL_DROP_${pos.symbol}`;
+      if (!pos.stopLoss && pos.unrealizedPnLPercent <= -4 && !alreadyAlertedKeys.has(noStopKey)) {
+        const suggestedSL = Math.round(pos.averageBuyPrice * 0.95 * 100) / 100;
+        return {
+          alertKey: noStopKey,
+          advice: {
+            id: 'ADVICE-' + Date.now() + '-' + pos.symbol,
+            title: `Time-Lapse Warning: Unprotected ${pos.symbol} Drop`,
+            category: 'RISK_MANAGEMENT',
+            severity: 'alert',
+            timestamp: Date.now(),
+            message: `As market time fast-forwarded, ${pos.symbol} fell ${Math.abs(pos.unrealizedPnLPercent).toFixed(1)}% (unrealized loss: -₹${Math.abs(pos.unrealizedPnL).toLocaleString('en-IN', { maximumFractionDigits: 0 })}). Because you entered without a Stop-Loss, there is no automatic safety net—turning a small dip into a heavy drawdown. A 5% stop at ₹${suggestedSL} would have capped this loss.`,
+            metrics: {
+              suggestedStopLoss: suggestedSL,
+              concentrationPercent: allocationPct
+            },
+            triggerContext: `${pos.symbol} down ${Math.abs(pos.unrealizedPnLPercent).toFixed(1)}% without Stop-Loss`
+          }
+        };
+      }
+
+      // 2. Over-concentrated position (>35% of equity) taking a >= 2.5% hit
+      const concKey = `CONC_DROP_${pos.symbol}`;
+      if (allocationPct > 35 && pos.unrealizedPnLPercent <= -2.5 && !alreadyAlertedKeys.has(concKey)) {
+        return {
+          alertKey: concKey,
+          advice: {
+            id: 'ADVICE-' + Date.now() + '-' + pos.symbol,
+            title: `Concentration Impact on ${pos.symbol}`,
+            category: 'PORTFOLIO_DIVERSITY',
+            severity: 'warning',
+            timestamp: Date.now(),
+            message: `Fast-forwarding showed why position sizing matters: ${pos.symbol} makes up ${allocationPct.toFixed(1)}% of your portfolio, so its ${Math.abs(pos.unrealizedPnLPercent).toFixed(1)}% dip dragged your entire account down by -₹${Math.abs(pos.unrealizedPnL).toLocaleString('en-IN', { maximumFractionDigits: 0 })}. Keeping single bets under 20% prevents one stock from dictating your portfolio.`,
+            metrics: {
+              concentrationPercent: allocationPct
+            },
+            triggerContext: `${allocationPct.toFixed(1)}% allocation dropped ${Math.abs(pos.unrealizedPnLPercent).toFixed(1)}%`
+          }
+        };
+      }
+    }
+
+    return null;
+  }
 }
